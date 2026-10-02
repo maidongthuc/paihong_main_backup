@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+pydantic
+lxml
+svgelements
+pymupdf
+ezdxf
+matplotlib
+numpy
+Pillow
+scipy
+cairosvg
