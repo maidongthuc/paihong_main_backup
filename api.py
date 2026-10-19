@@ -1283,6 +1283,7 @@ class CreateKmoRequest(BaseModel):
     url_file_f: Optional[str] = None  # duong dan file F
     barrenzahl: Optional[int] = None  # so luong thanh chan (so nguyen)
     barrentyp: Optional[list[int]] = None  # loai thanh chan (do dai = barrenzahl)
+    barre_aktiv: Optional[list[conint(ge=0, le=1)]] = None  # barreAktiv tung thanh (1 bat / 0 tat); None -> tat ca 1
     zul_max_kg: Optional[list[int]] = None  # max kg (do dai = barrenzahl)
     max_versatzsprung: Optional[list[int]] = None  # max versatzsprung (do dai = barrenzahl)
     max_ueberlegungssprung: Optional[list[int]] = None  # max ueberlegungssprung (do dai = barrenzahl)
@@ -1302,6 +1303,7 @@ class CreateKmoRequest(BaseModel):
                 "url_file_f": "http://host/files/F.png",
                 "barrenzahl": 8,
                 "barrentyp": [0, 0, 1, 1, 1, 1, 0, 0],
+                "barre_aktiv": [1, 1, 1, 1, 1, 1, 1, 1],
                 "zul_max_kg": [9, 9, 9, 9, 9, 9, 9, 9],
                 "max_versatzsprung": [5, 5, 5, 5, 5, 5, 5, 5],
                 "max_ueberlegungssprung": [1, 1, 1, 1, 1, 1, 1, 1],
@@ -1334,9 +1336,9 @@ class CreateKmoRequest(BaseModel):
         n = self.barrenzahl
         wrong = [
             f"{f} ({len(getattr(self, f))})"
-            for f in ("barrentyp", "zul_max_kg", "max_versatzsprung",
+            for f in ("barrentyp", "barre_aktiv", "zul_max_kg", "max_versatzsprung",
                       "max_ueberlegungssprung", "kg_pattern")
-            if len(getattr(self, f)) != n
+            if getattr(self, f) is not None and len(getattr(self, f)) != n
         ]
         if wrong:
             raise ValueError(
@@ -1412,6 +1414,7 @@ def create_kmo(req: CreateKmoRequest):
             breite=w, #x
             barrenzahl= req.barrenzahl,                       
             barrentyp=req.barrentyp,   
+            barre_aktiv=req.barre_aktiv if req.barre_aktiv is not None else 1,
             zul_max_kg = req.zul_max_kg,
             zul_min_kg = list_zero_min,
             max_versatzsprung = req.max_versatzsprung,

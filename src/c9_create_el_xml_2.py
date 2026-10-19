@@ -32,6 +32,7 @@ def create_el_xml_2(
     laenge=600,
     kg_pattern=None,
     barrentyp=1,
+    barre_aktiv=1,
     breite=3312,
     muster_name="",
     maschinen_name="RSJ_5_1_EL",
@@ -71,6 +72,7 @@ def create_el_xml_2(
         laenge (int): so dong <KG> trong moi KETTE (vd 600) - cung la laenge cua KETTE.
         kg_pattern (list | None): mang barrenzahl x n x 2 cac cap [UL, UeL] cho moi BARRE.
         barrentyp (int | list): gia tri barrentyp cho moi <BARRE>.
+        barre_aktiv (int | list): gia tri barreAktiv cho moi <BARRE> (1 = bat, 0 = tat).
         breite (int): breite cua TEILRAPPORT.
         ... phan con lai la cac attribute cua PROCADMUSTER.
 
@@ -88,6 +90,7 @@ def create_el_xml_2(
         return [value] * barrenzahl
 
     typ_list = per_barre(barrentyp, "barrentyp")
+    aktiv_list = per_barre(barre_aktiv, "barre_aktiv")
     zmax_list = per_barre(zul_max_kg, "zul_max_kg")
     zmin_list = per_barre(zul_min_kg, "zul_min_kg")
     vmax_list = per_barre(max_versatzsprung, "max_versatzsprung")
@@ -128,7 +131,7 @@ def create_el_xml_2(
             f'</KETTE>'
         )
         barres.append(
-            f'<BARRE barrentyp="{typ_list[i]}" barreAktiv="1">'
+            f'<BARRE barrentyp="{typ_list[i]}" barreAktiv="{aktiv_list[i]}">'
             f'{kette}'
             f'<FADENFUEHRERLISTE anzahlFadenfuehrer="0"/>'
             f'</BARRE>'
