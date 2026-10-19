@@ -1,12 +1,31 @@
-fastapi
-uvicorn
-pydantic
-lxml
-svgelements
-pymupdf
-ezdxf
-matplotlib
-numpy
-Pillow
-scipy
-cairosvg
+# Phien ban khop voi venv dang chay (/home/paihong02/Work/venv).
+# torch / torchvision cai rieng tu index CUDA 13 (xem Dockerfile):
+#   pip install torch==2.13.0 torchvision==0.28.0 --index-url https://download.pytorch.org/whl/cu130
+
+# --- API ---
+fastapi==0.141.1
+uvicorn==0.52.1
+pydantic==2.13.4
+python-multipart==0.0.32
+filelock==3.32.3
+
+# --- SVG / PDF / DXF ---
+lxml==6.1.1
+svgelements==1.9.6
+svgpathtools==1.7.2
+pymupdf==1.28.2
+ezdxf==1.4.4
+CairoSVG==2.9.0
+
+# --- anh / khoa hoc du lieu ---
+numpy==2.5.2
+pandas==3.0.5
+scipy==1.18.0
+Pillow==12.3.0
+opencv-python==5.0.0.93
+scikit-image==0.26.0
+scikit-learn==1.9.0
+matplotlib==3.11.1
+
+# --- model ---
+ultralytics==8.4.121

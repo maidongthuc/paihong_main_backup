@@ -1,0 +1,1549 @@
+{
+  "source": "foot-mark-glyphs.ts",
+  "tables": {
+    "s16": [
+      {
+        "id": "A",
+        "file": "s16/A.txt",
+        "png": "s16/A.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "B",
+        "file": "s16/B.txt",
+        "png": "s16/B.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "C",
+        "file": "s16/C.txt",
+        "png": "s16/C.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "D",
+        "file": "s16/D.txt",
+        "png": "s16/D.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "E",
+        "file": "s16/E.txt",
+        "png": "s16/E.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "F",
+        "file": "s16/F.txt",
+        "png": "s16/F.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "G",
+        "file": "s16/G.txt",
+        "png": "s16/G.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "H",
+        "file": "s16/H.txt",
+        "png": "s16/H.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "I",
+        "file": "s16/I.txt",
+        "png": "s16/I.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "J",
+        "file": "s16/J.txt",
+        "png": "s16/J.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "K",
+        "file": "s16/K.txt",
+        "png": "s16/K.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "L",
+        "file": "s16/L.txt",
+        "png": "s16/L.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "M",
+        "file": "s16/M.txt",
+        "png": "s16/M.png",
+        "width": 15,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "N",
+        "file": "s16/N.txt",
+        "png": "s16/N.png",
+        "width": 15,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "O",
+        "file": "s16/O.txt",
+        "png": "s16/O.png",
+        "width": 15,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "P",
+        "file": "s16/P.txt",
+        "png": "s16/P.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "Q",
+        "file": "s16/Q.txt",
+        "png": "s16/Q.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "R",
+        "file": "s16/R.txt",
+        "png": "s16/R.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "S",
+        "file": "s16/S.txt",
+        "png": "s16/S.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "T",
+        "file": "s16/T.txt",
+        "png": "s16/T.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "U",
+        "file": "s16/U.txt",
+        "png": "s16/U.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "V",
+        "file": "s16/V.txt",
+        "png": "s16/V.png",
+        "width": 15,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "W",
+        "file": "s16/W.txt",
+        "png": "s16/W.png",
+        "width": 15,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "X",
+        "file": "s16/X.txt",
+        "png": "s16/X.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "Y",
+        "file": "s16/Y.txt",
+        "png": "s16/Y.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "Z",
+        "file": "s16/Z.txt",
+        "png": "s16/Z.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "左",
+        "file": "s16/左.txt",
+        "png": "s16/左.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "右",
+        "file": "s16/右.txt",
+        "png": "s16/右.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "1-narrow",
+        "file": "s16/1-narrow.txt",
+        "png": "s16/1-narrow.png",
+        "width": 9,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "1-wide",
+        "file": "s16/1-wide.txt",
+        "png": "s16/1-wide.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "1-strip",
+        "file": "s16/1-strip.txt",
+        "png": "s16/1-strip.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "2",
+        "file": "s16/2.txt",
+        "png": "s16/2.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "3",
+        "file": "s16/3.txt",
+        "png": "s16/3.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "4",
+        "file": "s16/4.txt",
+        "png": "s16/4.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "5",
+        "file": "s16/5.txt",
+        "png": "s16/5.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "6",
+        "file": "s16/6.txt",
+        "png": "s16/6.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "7",
+        "file": "s16/7.txt",
+        "png": "s16/7.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "8",
+        "file": "s16/8.txt",
+        "png": "s16/8.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "9",
+        "file": "s16/9.txt",
+        "png": "s16/9.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "0",
+        "file": "s16/0.txt",
+        "png": "s16/0.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "-",
+        "file": "s16/-.txt",
+        "png": "s16/-.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-1-narrow",
+        "file": "s16/mark-1-narrow.txt",
+        "png": "s16/mark-1-narrow.png",
+        "width": 7,
+        "height": 25,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-1-wide",
+        "file": "s16/mark-1-wide.txt",
+        "png": "s16/mark-1-wide.png",
+        "width": 18,
+        "height": 25,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-1-bold",
+        "file": "s16/mark-1-bold.txt",
+        "png": "s16/mark-1-bold.png",
+        "width": 18,
+        "height": 25,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-2",
+        "file": "s16/mark-2.txt",
+        "png": "s16/mark-2.png",
+        "width": 18,
+        "height": 25,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-3",
+        "file": "s16/mark-3.txt",
+        "png": "s16/mark-3.png",
+        "width": 18,
+        "height": 25,
+        "cellSize": 16
+      }
+    ],
+    "s16c": [
+      {
+        "id": "A",
+        "file": "s16c/A.txt",
+        "png": "s16c/A.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "B",
+        "file": "s16c/B.txt",
+        "png": "s16c/B.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "C",
+        "file": "s16c/C.txt",
+        "png": "s16c/C.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "D",
+        "file": "s16c/D.txt",
+        "png": "s16c/D.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "E",
+        "file": "s16c/E.txt",
+        "png": "s16c/E.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "F",
+        "file": "s16c/F.txt",
+        "png": "s16c/F.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "G",
+        "file": "s16c/G.txt",
+        "png": "s16c/G.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "H",
+        "file": "s16c/H.txt",
+        "png": "s16c/H.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "I",
+        "file": "s16c/I.txt",
+        "png": "s16c/I.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "J",
+        "file": "s16c/J.txt",
+        "png": "s16c/J.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "K",
+        "file": "s16c/K.txt",
+        "png": "s16c/K.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "L",
+        "file": "s16c/L.txt",
+        "png": "s16c/L.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "M",
+        "file": "s16c/M.txt",
+        "png": "s16c/M.png",
+        "width": 15,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "N",
+        "file": "s16c/N.txt",
+        "png": "s16c/N.png",
+        "width": 15,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "O",
+        "file": "s16c/O.txt",
+        "png": "s16c/O.png",
+        "width": 15,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "P",
+        "file": "s16c/P.txt",
+        "png": "s16c/P.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "Q",
+        "file": "s16c/Q.txt",
+        "png": "s16c/Q.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "R",
+        "file": "s16c/R.txt",
+        "png": "s16c/R.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "S",
+        "file": "s16c/S.txt",
+        "png": "s16c/S.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "T",
+        "file": "s16c/T.txt",
+        "png": "s16c/T.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "U",
+        "file": "s16c/U.txt",
+        "png": "s16c/U.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "V",
+        "file": "s16c/V.txt",
+        "png": "s16c/V.png",
+        "width": 15,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "W",
+        "file": "s16c/W.txt",
+        "png": "s16c/W.png",
+        "width": 15,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "X",
+        "file": "s16c/X.txt",
+        "png": "s16c/X.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "Y",
+        "file": "s16c/Y.txt",
+        "png": "s16c/Y.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "Z",
+        "file": "s16c/Z.txt",
+        "png": "s16c/Z.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "1-wide",
+        "file": "s16c/1-wide.txt",
+        "png": "s16c/1-wide.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "2",
+        "file": "s16c/2.txt",
+        "png": "s16c/2.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "3",
+        "file": "s16c/3.txt",
+        "png": "s16c/3.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "4",
+        "file": "s16c/4.txt",
+        "png": "s16c/4.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "5",
+        "file": "s16c/5.txt",
+        "png": "s16c/5.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "6",
+        "file": "s16c/6.txt",
+        "png": "s16c/6.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "7",
+        "file": "s16c/7.txt",
+        "png": "s16c/7.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "8",
+        "file": "s16c/8.txt",
+        "png": "s16c/8.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "9",
+        "file": "s16c/9.txt",
+        "png": "s16c/9.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "0",
+        "file": "s16c/0.txt",
+        "png": "s16c/0.png",
+        "width": 16,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-1-wide",
+        "file": "s16c/mark-1-wide.txt",
+        "png": "s16c/mark-1-wide.png",
+        "width": 18,
+        "height": 25,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-2",
+        "file": "s16c/mark-2.txt",
+        "png": "s16c/mark-2.png",
+        "width": 18,
+        "height": 25,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-3",
+        "file": "s16c/mark-3.txt",
+        "png": "s16c/mark-3.png",
+        "width": 18,
+        "height": 25,
+        "cellSize": 16
+      },
+      {
+        "id": "arrow-flag",
+        "file": "s16c/arrow-flag.txt",
+        "png": "s16c/arrow-flag.png",
+        "width": 31,
+        "height": 40,
+        "cellSize": 16
+      },
+      {
+        "id": "arrow-flag-double",
+        "file": "s16c/arrow-flag-double.txt",
+        "png": "s16c/arrow-flag-double.png",
+        "width": 31,
+        "height": 40,
+        "cellSize": 16
+      }
+    ],
+    "e18": [
+      {
+        "id": "A",
+        "file": "e18/A.txt",
+        "png": "e18/A.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "B",
+        "file": "e18/B.txt",
+        "png": "e18/B.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "C",
+        "file": "e18/C.txt",
+        "png": "e18/C.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "D",
+        "file": "e18/D.txt",
+        "png": "e18/D.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "E",
+        "file": "e18/E.txt",
+        "png": "e18/E.png",
+        "width": 18,
+        "height": 13,
+        "cellSize": 16
+      },
+      {
+        "id": "F",
+        "file": "e18/F.txt",
+        "png": "e18/F.png",
+        "width": 18,
+        "height": 13,
+        "cellSize": 16
+      },
+      {
+        "id": "G",
+        "file": "e18/G.txt",
+        "png": "e18/G.png",
+        "width": 18,
+        "height": 13,
+        "cellSize": 16
+      },
+      {
+        "id": "H",
+        "file": "e18/H.txt",
+        "png": "e18/H.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "I",
+        "file": "e18/I.txt",
+        "png": "e18/I.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "J",
+        "file": "e18/J.txt",
+        "png": "e18/J.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "K",
+        "file": "e18/K.txt",
+        "png": "e18/K.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "L",
+        "file": "e18/L.txt",
+        "png": "e18/L.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "M",
+        "file": "e18/M.txt",
+        "png": "e18/M.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "N",
+        "file": "e18/N.txt",
+        "png": "e18/N.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "O",
+        "file": "e18/O.txt",
+        "png": "e18/O.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "P",
+        "file": "e18/P.txt",
+        "png": "e18/P.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "Q",
+        "file": "e18/Q.txt",
+        "png": "e18/Q.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "R",
+        "file": "e18/R.txt",
+        "png": "e18/R.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "S",
+        "file": "e18/S.txt",
+        "png": "e18/S.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "T",
+        "file": "e18/T.txt",
+        "png": "e18/T.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "U",
+        "file": "e18/U.txt",
+        "png": "e18/U.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "V",
+        "file": "e18/V.txt",
+        "png": "e18/V.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "W",
+        "file": "e18/W.txt",
+        "png": "e18/W.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "X",
+        "file": "e18/X.txt",
+        "png": "e18/X.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "Y",
+        "file": "e18/Y.txt",
+        "png": "e18/Y.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "Z",
+        "file": "e18/Z.txt",
+        "png": "e18/Z.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "1-wide",
+        "file": "e18/1-wide.txt",
+        "png": "e18/1-wide.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "2",
+        "file": "e18/2.txt",
+        "png": "e18/2.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "3",
+        "file": "e18/3.txt",
+        "png": "e18/3.png",
+        "width": 18,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "4",
+        "file": "e18/4.txt",
+        "png": "e18/4.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "5",
+        "file": "e18/5.txt",
+        "png": "e18/5.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "6",
+        "file": "e18/6.txt",
+        "png": "e18/6.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "7",
+        "file": "e18/7.txt",
+        "png": "e18/7.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "8",
+        "file": "e18/8.txt",
+        "png": "e18/8.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "9",
+        "file": "e18/9.txt",
+        "png": "e18/9.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "0",
+        "file": "e18/0.txt",
+        "png": "e18/0.png",
+        "width": 19,
+        "height": 14,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-1-wide",
+        "file": "e18/mark-1-wide.txt",
+        "png": "e18/mark-1-wide.png",
+        "width": 21,
+        "height": 21,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-2",
+        "file": "e18/mark-2.txt",
+        "png": "e18/mark-2.png",
+        "width": 21,
+        "height": 21,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-3",
+        "file": "e18/mark-3.txt",
+        "png": "e18/mark-3.png",
+        "width": 21,
+        "height": 21,
+        "cellSize": 16
+      }
+    ],
+    "l24": [
+      {
+        "id": "A",
+        "file": "l24/A.txt",
+        "png": "l24/A.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "B",
+        "file": "l24/B.txt",
+        "png": "l24/B.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "C",
+        "file": "l24/C.txt",
+        "png": "l24/C.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "D",
+        "file": "l24/D.txt",
+        "png": "l24/D.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "E",
+        "file": "l24/E.txt",
+        "png": "l24/E.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "F",
+        "file": "l24/F.txt",
+        "png": "l24/F.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "G",
+        "file": "l24/G.txt",
+        "png": "l24/G.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "H",
+        "file": "l24/H.txt",
+        "png": "l24/H.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "I",
+        "file": "l24/I.txt",
+        "png": "l24/I.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "J",
+        "file": "l24/J.txt",
+        "png": "l24/J.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "K",
+        "file": "l24/K.txt",
+        "png": "l24/K.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "L",
+        "file": "l24/L.txt",
+        "png": "l24/L.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "M",
+        "file": "l24/M.txt",
+        "png": "l24/M.png",
+        "width": 23,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "N",
+        "file": "l24/N.txt",
+        "png": "l24/N.png",
+        "width": 23,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "O",
+        "file": "l24/O.txt",
+        "png": "l24/O.png",
+        "width": 23,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "P",
+        "file": "l24/P.txt",
+        "png": "l24/P.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "Q",
+        "file": "l24/Q.txt",
+        "png": "l24/Q.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "R",
+        "file": "l24/R.txt",
+        "png": "l24/R.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "S",
+        "file": "l24/S.txt",
+        "png": "l24/S.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "T",
+        "file": "l24/T.txt",
+        "png": "l24/T.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "U",
+        "file": "l24/U.txt",
+        "png": "l24/U.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "V",
+        "file": "l24/V.txt",
+        "png": "l24/V.png",
+        "width": 23,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "W",
+        "file": "l24/W.txt",
+        "png": "l24/W.png",
+        "width": 23,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "X",
+        "file": "l24/X.txt",
+        "png": "l24/X.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "Y",
+        "file": "l24/Y.txt",
+        "png": "l24/Y.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "Z",
+        "file": "l24/Z.txt",
+        "png": "l24/Z.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "1-narrow",
+        "file": "l24/1-narrow.txt",
+        "png": "l24/1-narrow.png",
+        "width": 14,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "1-wide",
+        "file": "l24/1-wide.txt",
+        "png": "l24/1-wide.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "2",
+        "file": "l24/2.txt",
+        "png": "l24/2.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "3",
+        "file": "l24/3.txt",
+        "png": "l24/3.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "4",
+        "file": "l24/4.txt",
+        "png": "l24/4.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "5",
+        "file": "l24/5.txt",
+        "png": "l24/5.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "6",
+        "file": "l24/6.txt",
+        "png": "l24/6.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "7",
+        "file": "l24/7.txt",
+        "png": "l24/7.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "8",
+        "file": "l24/8.txt",
+        "png": "l24/8.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "9",
+        "file": "l24/9.txt",
+        "png": "l24/9.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "0",
+        "file": "l24/0.txt",
+        "png": "l24/0.png",
+        "width": 24,
+        "height": 24,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-1-narrow",
+        "file": "l24/mark-1-narrow.txt",
+        "png": "l24/mark-1-narrow.png",
+        "width": 11,
+        "height": 37,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-1-wide",
+        "file": "l24/mark-1-wide.txt",
+        "png": "l24/mark-1-wide.png",
+        "width": 27,
+        "height": 37,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-2",
+        "file": "l24/mark-2.txt",
+        "png": "l24/mark-2.png",
+        "width": 27,
+        "height": 37,
+        "cellSize": 16
+      },
+      {
+        "id": "mark-3",
+        "file": "l24/mark-3.txt",
+        "png": "l24/mark-3.png",
+        "width": 27,
+        "height": 37,
+        "cellSize": 16
+      }
+    ],
+    "l22": [
+      {
+        "id": "A",
+        "file": "l22/A.txt",
+        "png": "l22/A.png",
+        "width": 20,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "B",
+        "file": "l22/B.txt",
+        "png": "l22/B.png",
+        "width": 20,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "D",
+        "file": "l22/D.txt",
+        "png": "l22/D.png",
+        "width": 22,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "F",
+        "file": "l22/F.txt",
+        "png": "l22/F.png",
+        "width": 20,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "N",
+        "file": "l22/N.txt",
+        "png": "l22/N.png",
+        "width": 19,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "Q",
+        "file": "l22/Q.txt",
+        "png": "l22/Q.png",
+        "width": 20,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "T",
+        "file": "l22/T.txt",
+        "png": "l22/T.png",
+        "width": 20,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "1",
+        "file": "l22/1.txt",
+        "png": "l22/1.png",
+        "width": 19,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "5",
+        "file": "l22/5.txt",
+        "png": "l22/5.png",
+        "width": 19,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "6",
+        "file": "l22/6.txt",
+        "png": "l22/6.png",
+        "width": 18,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "8",
+        "file": "l22/8.txt",
+        "png": "l22/8.png",
+        "width": 19,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "9",
+        "file": "l22/9.txt",
+        "png": "l22/9.png",
+        "width": 19,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "0",
+        "file": "l22/0.txt",
+        "png": "l22/0.png",
+        "width": 19,
+        "height": 22,
+        "cellSize": 16
+      },
+      {
+        "id": "-",
+        "file": "l22/-.txt",
+        "png": "l22/-.png",
+        "width": 10,
+        "height": 22,
+        "cellSize": 16
+      }
+    ],
+    "arrows": [
+      {
+        "id": "arrow-up",
+        "file": "arrows/arrow-up.txt",
+        "png": "arrows/arrow-up.png",
+        "width": 31,
+        "height": 41,
+        "cellSize": 16
+      },
+      {
+        "id": "arrow-flag",
+        "file": "arrows/arrow-flag.txt",
+        "png": "arrows/arrow-flag.png",
+        "width": 31,
+        "height": 40,
+        "cellSize": 16
+      },
+      {
+        "id": "arrow-flag-double",
+        "file": "arrows/arrow-flag-double.txt",
+        "png": "arrows/arrow-flag-double.png",
+        "width": 31,
+        "height": 40,
+        "cellSize": 16
+      },
+      {
+        "id": "arrow-flag-e18",
+        "file": "arrows/arrow-flag-e18.txt",
+        "png": "arrows/arrow-flag-e18.png",
+        "width": 35,
+        "height": 33,
+        "cellSize": 16
+      },
+      {
+        "id": "arrow-flag-e18-strip",
+        "file": "arrows/arrow-flag-e18-strip.txt",
+        "png": "arrows/arrow-flag-e18-strip.png",
+        "width": 32,
+        "height": 33,
+        "cellSize": 16
+      }
+    ],
+    "crosses": [
+      {
+        "id": "cross-plus",
+        "file": "crosses/cross-plus.txt",
+        "png": "crosses/cross-plus.png",
+        "width": 19,
+        "height": 16,
+        "cellSize": 16
+      },
+      {
+        "id": "cross-up",
+        "file": "crosses/cross-up.txt",
+        "png": "crosses/cross-up.png",
+        "width": 19,
+        "height": 10,
+        "cellSize": 16
+      },
+      {
+        "id": "cross-down",
+        "file": "crosses/cross-down.txt",
+        "png": "crosses/cross-down.png",
+        "width": 19,
+        "height": 10,
+        "cellSize": 16
+      }
+    ],
+    "labels": [
+      {
+        "id": "label-e18",
+        "file": "labels/label-e18.txt",
+        "png": "labels/label-e18.png",
+        "width": 96,
+        "height": 18,
+        "cellSize": 16
+      },
+      {
+        "id": "label-old-code",
+        "file": "labels/label-old-code.txt",
+        "png": "labels/label-old-code.png",
+        "width": 159,
+        "height": 35,
+        "cellSize": 16
+      }
+    ]
+  }
+}
