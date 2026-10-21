@@ -67,7 +67,7 @@ from src.d2_baobien_1012 import baobien_10_12, baobien_10_12_back
 from pydantic import Field
 from src.nesting_p import LAYOUT_STRATEGIES, create_files_p_nesting
 from src.nesting_p.file_p_renderer import unsupported_code_chars
-
+from src.a16_processing_point import paths_to_vlines
 
 app = FastAPI(title="SVG Processing API")
 
@@ -167,7 +167,14 @@ def download_image(url: str, name: str, out_dir: str = "output_6/downloads") -> 
         quote(parts.query, safe="=&%:/?@!$'()*+,;"),
         quote(parts.fragment, safe="%"),
     ))
-    with urllib.request.urlopen(url) as resp:
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                      "(KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+        "Accept": "*/*",
+    })
+    # Không đi qua proxy: urllib không hiểu no_proxy dạng CIDR (10.0.0.0/8)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(req) as resp:
         ext = os.path.splitext(urlparse(resp.geturl()).path)[1]
         if not ext:
             ctype = resp.headers.get("Content-Type", "").split(";")[0].strip()
@@ -189,6 +196,7 @@ def health():
 @lock_by_product
 def split_regions(req: ProcessRequest):
 
+    print(f"Split regions for product_code: {req.product_code}, url_path: {req.url_path}")
     # đuôi file (.pdf / .dxf) tự lấy theo url -> convert_to_svg chọn đúng converter
     file_path = download_image(req.url_path, f"{req.product_code}_split")
     # check that the file exists

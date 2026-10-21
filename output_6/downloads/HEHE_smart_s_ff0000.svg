@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" baseProfile="full" height="312.2345mm" version="1.1" viewBox="-4.5261 9.1958 696.4259 885.0743" width="245.6836mm">
+	<defs />
+	<path d="M 357.8612,357.23694286899996 L 329.5152,357.23694286899996" fill="none" stroke="#ff0000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" />
+	
+	<path d="M 343.6879,343.063642869 L 343.6879,371.41064286899996" fill="none" stroke="#ff0000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" />
+	<path d="M 343.6879,9.695942868999964 L 343.6879,685.7279428689999" fill="none" stroke="#ff0000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" />
+	<path d="M 343.6903,38.05684286899998 L 343.68829999999997,9.69584286899999" fill="none" stroke="#ff0000" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-width="1" />
+</svg>
