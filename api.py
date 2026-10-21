@@ -1004,7 +1004,14 @@ class CreateFilePV2Request(BaseModel):
                     "Chu thap nam ngoai vien giay chi can cach 3 o. Mac dinh: 8",
     )
     panel_number: int = Field(default=1, description="[OPTIONAL - mac dinh: 1] So kho tren thanh ma so lieu ben phai (1 | 2 | 3). Mac dinh: 1")
+    count: int = Field(
+        default=3, ge=1,
+        description="[OPTIONAL - mac dinh: 3] So kho chia trong 3096 o: chieu rong file P = 3096 / count "
+                    "(3 -> 1032, 2 -> 1548, 1 -> 3096, khac -> 3096 // count). Mac dinh: 3",
+    )
 
+# Tong so o (kim) cua may, chia thanh `count` kho: 3 x 1032
+FILE_P_TOTAL_WIDTH_CELLS = 3096
 
 CREATE_FILE_P_V2_EXAMPLES = {
     "required_only": {
@@ -1021,7 +1028,8 @@ CREATE_FILE_P_V2_EXAMPLES = {
         "description": (
             "BAT BUOC: product_code, url_l, url_r.\n\n"
             "OPTIONAL (mac dinh): layout_strategies = [default_1, default_2, default_3], "
-            "type_machine = S, wales_per_inch = 25, margin_inches = 2, spacing_cells = 8, panel_number = 1."
+            "type_machine = S, wales_per_inch = 25, margin_inches = 2, spacing_cells = 8, panel_number = 1,"
+            "count = 3 (chieu rong 3096 / count)."
         ),
         "value": {
             "product_code": "C95312QB",
@@ -1033,6 +1041,7 @@ CREATE_FILE_P_V2_EXAMPLES = {
             "margin_inches": 2,
             "spacing_cells": 8,
             "panel_number": 1,
+            "count": 3,
         },
     },
 }
@@ -1081,6 +1090,7 @@ def create_file_p_v2(req: CreateFilePV2Request = Body(openapi_examples=CREATE_FI
             panel_number=req.panel_number,
             margin_inches=req.margin_inches,
             spacing_cells=req.spacing_cells,
+            canvas_width_cells=FILE_P_TOTAL_WIDTH_CELLS // req.count,
         )
     except ValueError as e:
         return api_response("error", message=str(e), http_code=422)
@@ -1096,6 +1106,7 @@ def create_file_p_v2(req: CreateFilePV2Request = Body(openapi_examples=CREATE_FI
         "success",
         data={
             "product_code": req.product_code,
+             "canvas_width_cells": FILE_P_TOTAL_WIDTH_CELLS // req.count,
             "files": result["files"],
             # "best_strategy": result["best_strategy"],
             # "results": result["results"],
