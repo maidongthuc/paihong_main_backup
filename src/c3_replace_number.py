@@ -49,12 +49,28 @@ def paste(image, patch, x, y):
     image[y:y2, x:x2] = patch[:y2 - y, :x2 - x]
 
 
-def replace_number(image_path):
-    """Tìm số "1" trong ảnh; nếu có đúng 3 vị trí thì theo thứ tự x:
-    nhỏ nhất giữ "1", ở giữa -> "2", lớn nhất -> "3".
+def flip_left_right(image_path):
+    """Lật ảnh trái <-> phải và ghi đè lên chính file đó."""
+    image = cv2.imread(image_path)
+    if image is None:
+        print(f"{image_path} not found")
+        return None
+    cv2.imwrite(image_path, cv2.flip(image, 1))
+    print(f"Flipped left-right: {image_path}")
+    return image_path
 
-    Trả về đường dẫn ảnh đã lưu trong OUTPUT_DIR, hoặc None nếu không đủ 3 vị trí.
+
+def replace_number(image_path, count=3, underlap=False):
+    """Tìm số "1" trong ảnh; nếu có đúng `count` vị trí (1..3) thì đánh số theo thứ tự x:
+    - underlap=False: trái -> phải là 1 2 3 (count=2: 1 2, count=1: 1)
+    - underlap=True:  trái -> phải là 3 2 1 (count=2: 2 1, count=1: 1)
+
+    Trả về đường dẫn ảnh đã lưu trong OUTPUT_DIR, hoặc None nếu số vị trí không khớp count.
     """
+    if count not in (1, 2, 3):
+        print(f"❌ count must be 1, 2 or 3, got {count}")
+        return None
+
     image = cv2.imread(image_path)
     if image is None:
         print(f"{image_path} not found")
@@ -65,15 +81,19 @@ def replace_number(image_path):
     # 1. Tìm mọi vị trí số "1" trong ảnh
     found = match_all(image, templates["1"])
     print(f"Found {len(found)} position(s) of '1': {[pos for _, pos in found]}")
-    if len(found) != 3:
-        print(f"❌ Need exactly 3 positions of '1', found {len(found)}")
+    if len(found) != count:
+        print(f"❌ Need exactly {count} position(s) of '1', found {len(found)}")
         return None
 
-    # 2. Sắp xếp theo x rồi thay số: giữa -> "2", lớn nhất -> "3"
-    _, (_, mid), (_, last) = sorted(found, key=lambda m: m[1][0])
-    paste(image, templates["2"], *mid)
-    paste(image, templates["3"], *last)
-    print(f"Replaced: '2' at {mid}, '3' at {last}")
+    # 2. Sắp xếp theo x rồi thay số theo thứ tự 1..count (đảo ngược nếu underlap)
+    positions = [pos for _, pos in sorted(found, key=lambda m: m[1][0])]
+    order = [str(i) for i in range(1, count + 1)]
+    if underlap:
+        order.reverse()
+    for num, pos in zip(order, positions):
+        if num != "1":  # vị trí đã là "1" sẵn, không cần dán
+            paste(image, templates[num], *pos)
+    print(f"Replaced (underlap={underlap}): {list(zip(order, positions))}")
 
     # 3. Lưu vào OUTPUT_DIR
     os.makedirs(OUTPUT_DIR, exist_ok=True)

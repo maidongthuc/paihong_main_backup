@@ -130,7 +130,7 @@ def build_fc(count, main_path=None, output_path=None, target_w=3312):
     #   count = 3 -> ve 2 line tai X = w, 2w    (vd: 1032, 2064)
     #   tong quat: ve (count - 1) line tai X = i * w  voi i = 1..count-1
     if count > 1:
-        LINE_RGB = (4, 32, 48)
+        LINE_RGB = (48, 48, 20)
         if canvas.mode == "P":
             palette = list(canvas.getpalette() or [])
             n = len(palette) // 3

@@ -53,7 +53,7 @@ from src.a15_process_line import process_line
 from src.a32_maping import process_image
 from src.c1_creat_file_P import build_P
 from src.c2_label_P import apply_titles, build_fc
-from src.c3_replace_number import replace_number
+from src.c3_replace_number import replace_number, flip_left_right
 from src.c3_h_auto_job import remap_colors_upscale, remap_colors_upscale_2d
 from src.c4_shift_rows import shift_odd_rows
 from src.c4_combile_JC import interleave_columns
@@ -1109,7 +1109,8 @@ class FinalizePRequest(BaseModel):
     product_code: str
     count: int                    # so luong kho vai (Number of fabric width)
     url_image: str                      # path (relative BASE_DIR) cua anh da chon
-    type_machine: Optional[str] = None     
+    type_machine: Optional[str] = None
+    underlap: bool = False                # True: so thu tu 3 2 1, False: 1 2 3
 
 
 
@@ -1135,7 +1136,9 @@ def finalize_p(req: FinalizePRequest):
                 main_path=str(image_abs),
                 output_path=str(fc_abs),
                 target_w=3312)
-    replace_number(image_path=str(fc_abs))
+    replace_number(image_path=str(fc_abs), count=req.count, underlap=req.underlap)
+    if not req.underlap:
+        flip_left_right(str(fc_abs))
     return api_response(
         "success",
         data={
