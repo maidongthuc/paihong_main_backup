@@ -55,7 +55,7 @@ from src.c1_creat_file_P import build_P
 from src.c2_label_P import apply_titles, build_fc
 from src.c3_replace_number import replace_number, flip_left_right
 from src.c3_h_auto_job import remap_colors_upscale, remap_colors_upscale_2d
-from src.c4_shift_rows import shift_odd_rows
+from src.c4_shift_rows import shift_odd_rows, shift_row_blocks
 from src.c4_combile_JC import interleave_columns
 from src.c8_creat_file_kmo_1 import to_1bit
 from src.c9_creat_file_kmo_2 import create_jacquard_xml
@@ -1199,8 +1199,9 @@ def combine_fc(req: CombineFCRequest):
     """
     Combine FF + FB into one image by interleaving columns (FF, FB, FF, FB, ...).
 
-    If an RT value is given (ff_rt / fb_rt != 0), that image's odd rows are shifted
-    by RT px first (c4_shift_rows). The input files are never modified.
+    If an RT value is given (ff_rt / fb_rt != 0), that image is first shifted by RT px
+    in blocks of 8 rows: rows 1-4 shifted, rows 5-8 unchanged (c4_shift_rows).
+    Image height must be divisible by 8. The input files are never modified.
     """
     ff_path = download_image(req.url_ff, f"{req.product_code}_combine_FF")
     fb_path = download_image(req.url_fb, f"{req.product_code}_combine_FB")
@@ -1212,13 +1213,17 @@ def combine_fc(req: CombineFCRequest):
     out_dir = "output_6"
     os.makedirs(out_dir, exist_ok=True)
 
-    # 1. có RT -> dịch hàng lẻ RT px (lưu file mới, không sửa file gốc)
-    if req.ff_rt:
-        ff_path = shift_odd_rows(ff_path, req.ff_rt,
-                                 os.path.join(out_dir, f"{req.product_code}_FF_shifted.png"))
-    if req.fb_rt:
-        fb_path = shift_odd_rows(fb_path, req.fb_rt,
-                                 os.path.join(out_dir, f"{req.product_code}_FB_shifted.png"))
+    # 1. có RT -> mỗi khối 8 hàng: dịch hàng 1-4 RT px, giữ nguyên hàng 5-8
+    #    (lưu file mới, không sửa file gốc)
+    try:
+        if req.ff_rt:
+            ff_path = shift_row_blocks(ff_path, req.ff_rt,
+                                       os.path.join(out_dir, f"{req.product_code}_FF_shifted.png"))
+        if req.fb_rt:
+            fb_path = shift_row_blocks(fb_path, req.fb_rt,
+                                       os.path.join(out_dir, f"{req.product_code}_FB_shifted.png"))
+    except ValueError as e:
+        return api_response("error", message=str(e), http_code=422)
     if ff_path is None or fb_path is None:
         return api_response("error", message="Cannot read FF/FB image", http_code=422)
 
