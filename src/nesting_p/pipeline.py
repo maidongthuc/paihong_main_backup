@@ -25,6 +25,8 @@ MARGIN_HINT_INCHES = (1.9, 1.8, 1.7)
 DEFAULT_OPTIONS = {
     "margin_inches": 2.0,            # minimum margin on both fabric edges
     "spacing_cells": 8,              # shoe border to shoe border, counted along rows and columns
+    "spacing_x_cells": None,         # along rows (left / right neighbours), default spacing_cells
+    "spacing_y_cells": None,         # along columns (pieces above / below), default spacing_cells
     "extras_spacing_cells": 3,       # marks outside the shoe border (crosses) to anything else
     "wales_per_inch": 25.0,          # turns margin_inches into cells
     "canvas_width_cells": 1032,      # one fabric panel
@@ -52,7 +54,18 @@ def resolve_options(**options) -> Dict:
     unknown = set(options) - set(DEFAULT_OPTIONS)
     if unknown:
         raise ValueError(f"Unknown options: {sorted(unknown)}")
-    return {**DEFAULT_OPTIONS, **{k: v for k, v in options.items() if v is not None}}
+    opts = {**DEFAULT_OPTIONS, **{k: v for k, v in options.items() if v is not None}}
+    for key in ("spacing_x_cells", "spacing_y_cells"):
+        if opts[key] is None:
+            opts[key] = opts["spacing_cells"]
+    for key in ("spacing_x_cells", "spacing_y_cells", "extras_spacing_cells"):
+        if opts[key] < 0:
+            raise ValueError(f"{key} must be 0 or more")
+    return opts
+
+
+def _pad(opts: Dict) -> int:
+    return spacing_pad(opts["spacing_x_cells"], opts["extras_spacing_cells"], opts["spacing_y_cells"])
 
 
 def load_pieces_from_bytes(
@@ -117,7 +130,8 @@ def _spacing_masks(loaded: Dict, opts: Dict):
     for idx, piece in enumerate(loaded["pieces"]):
         for rotated in (False, True):
             masks[(idx, rotated)] = spacing_mask(
-                piece["core"], piece["extras"], opts["spacing_cells"], opts["extras_spacing_cells"], rotated
+                piece["core"], piece["extras"], opts["spacing_x_cells"], opts["extras_spacing_cells"], rotated,
+                opts["spacing_y_cells"],
             )
         rows = np.flatnonzero(piece["core"].any(axis=1))
         level[idx] = int(rows[0] - (piece["core"].shape[0] - 1 - rows[-1]))
@@ -126,7 +140,7 @@ def _spacing_masks(loaded: Dict, opts: Dict):
 
 def _place(masks, level, strategy: str, opts: Dict, margin_inches: float, min_period: int, extra_rows: int):
     """Placements of the spacing masks for one strategy and margin. Returns (placements, period, detail)."""
-    pad = spacing_pad(opts["spacing_cells"], opts["extras_spacing_cells"])
+    pad = _pad(opts)
     canvas_width = opts["canvas_width_cells"]
     # Compensate for the padding so the visible shoe starts exactly at the margin
     effective_margin = max(0, math.floor(margin_inches * opts["wales_per_inch"]) - pad)
@@ -161,8 +175,9 @@ def _place(masks, level, strategy: str, opts: Dict, margin_inches: float, min_pe
 def _min_gaps(placed: List[Tuple[np.ndarray, int, int]], period: int, width: int) -> Dict:
     """
     Smallest empty run between two different shoes along rows and along columns, as a check of
-    spacing_cells. placed: (shoe mask, x, y) per piece. Three cycles are laid one under the other,
-    so a piece crossing the cut line stays in one piece and meets the next cycle's copies.
+    spacing_x_cells / spacing_y_cells. placed: (shoe mask, x, y) per piece. Three cycles are laid
+    one under the other, so a piece crossing the cut line stays in one piece and meets the next
+    cycle's copies.
     """
     n = len(placed)
     label = np.zeros((3 * period, width), np.int32)
@@ -200,7 +215,7 @@ def layout(loaded: Dict, strategy: str, product_code: Optional[str], opts: Dict)
     min_period = strip_height(code_strip["box_count"]) if code_strip else 0
     # Extra rows in the cycle leave room for the separator line between the shoe rows
     extra_rows = opts["separator_extra_rows"] if opts["separator_line"] else 0
-    pad = spacing_pad(opts["spacing_cells"], opts["extras_spacing_cells"])
+    pad = _pad(opts)
 
     masks, level = _spacing_masks(loaded, opts)
     placements, period, detail = _place(masks, level, strategy, opts, opts["margin_inches"], min_period, extra_rows)
@@ -297,6 +312,8 @@ def layout(loaded: Dict, strategy: str, product_code: Optional[str], opts: Dict)
         "total_sets_placed": pairs,
         "efficiency_percentage": round(used_cells / (canvas_width * period) * 100, 2),
         "spacing_cells": opts["spacing_cells"],
+        "spacing_x_cells": opts["spacing_x_cells"],
+        "spacing_y_cells": opts["spacing_y_cells"],
         "min_gap_cells": _min_gaps([(i["core"], i["x"], i["y"]) for i in pieces], period, canvas_width),
         "layout_detail": detail,
         "margin_hint": hint,
