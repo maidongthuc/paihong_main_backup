@@ -30,7 +30,8 @@ FRAME_BORDER_COLOR = "#717171"
 FRAME_FILL_COLOR = "#CACA6D"
 MARK_BLOCK_COLOR = "#AEE271"
 
-# Separator line: red border rows, the rows between alternate red / white holes
+# Separator line: red border rows, the rows between alternate red / white holes,
+# every segment beginning and ending with red
 SEPARATOR_RED = "#FF0000"
 SEPARATOR_WHITE = "#FFFFFF"
 
@@ -130,7 +131,8 @@ def render_file_p(
             x0, x1 = segment["x_start"], segment["x_end"] + 1
             image[y0:y0 + band, x0:x1] = red
             if band > 2:
-                holes = np.arange(x0, x1) % 2 == 1
+                # Red / white from the segment start: the first and last columns are red
+                holes = np.arange(x1 - x0) % 2 == 1
                 image[y0 + 1:y0 + band - 1, x0:x1][:, holes] = white
 
     if code_strip:

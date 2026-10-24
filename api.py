@@ -1003,6 +1003,16 @@ class CreateFilePV2Request(BaseModel):
         description="[OPTIONAL - mac dinh: 8] Khoang cach giua vien ngoai cac chiec giay (o), dem theo hang va theo cot. "
                     "Chu thap nam ngoai vien giay chi can cach 3 o. Mac dinh: 8",
     )
+    spacing_x_cells: Optional[int] = Field(
+        default=None, ge=0,
+        description="[OPTIONAL - mac dinh: = spacing_cells] Khoang cach giua vien giay theo hang ngang (trai / phai), don vi o. "
+                    "Bo trong thi dung spacing_cells",
+    )
+    spacing_y_cells: Optional[int] = Field(
+        default=None, ge=0,
+        description="[OPTIONAL - mac dinh: = spacing_cells] Khoang cach giua vien giay theo cot doc (tren / duoi), don vi o. "
+                    "Bo trong thi dung spacing_cells",
+    )
     panel_number: int = Field(default=1, description="[OPTIONAL - mac dinh: 1] So kho tren thanh ma so lieu ben phai (1 | 2 | 3). Mac dinh: 1")
     count: int = Field(
         default=3, ge=1,
@@ -1029,6 +1039,7 @@ CREATE_FILE_P_V2_EXAMPLES = {
             "BAT BUOC: product_code, url_l, url_r.\n\n"
             "OPTIONAL (mac dinh): layout_strategies = [default_1, default_2, default_3], "
             "type_machine = S, wales_per_inch = 25, margin_inches = 2, spacing_cells = 8, panel_number = 1,"
+            "spacing_x_cells / spacing_y_cells = spacing_cells (khoang cach ngang / doc),"
             "count = 3 (chieu rong 3096 / count)."
         ),
         "value": {
@@ -1040,6 +1051,8 @@ CREATE_FILE_P_V2_EXAMPLES = {
             "wales_per_inch": 25,
             "margin_inches": 2,
             "spacing_cells": 8,
+            "spacing_x_cells": 8,
+            "spacing_y_cells": 8,
             "panel_number": 1,
             "count": 3,
         },
@@ -1090,6 +1103,8 @@ def create_file_p_v2(req: CreateFilePV2Request = Body(openapi_examples=CREATE_FI
             panel_number=req.panel_number,
             margin_inches=req.margin_inches,
             spacing_cells=req.spacing_cells,
+            spacing_x_cells=req.spacing_x_cells,
+            spacing_y_cells=req.spacing_y_cells,
             canvas_width_cells=FILE_P_TOTAL_WIDTH_CELLS // req.count,
         )
     except ValueError as e:

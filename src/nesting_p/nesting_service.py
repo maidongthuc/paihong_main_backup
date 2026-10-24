@@ -708,6 +708,7 @@ class RasterNestingService:
         comes closer than clearance_cells empty cells. Every band position of the cycle is tried
         and the one giving the longest total line is kept.
         occupancy: (period, width) array, non-zero where a piece (unpadded) covers the cell.
+        Every segment has an odd length, so it begins and ends with a red column.
         Returns: (band_start_row, [(x_start, x_end_inclusive), ...]).
         """
         period, width = occupancy.shape
@@ -736,6 +737,8 @@ class RasterNestingService:
             edges = np.diff(free)
             starts = np.where(edges == 1)[0]
             ends = np.where(edges == -1)[0] - 1
+            # Holes alternate red / white from the first column: an odd length begins and ends in red
+            ends = ends - (ends - starts) % 2
             segments = [(int(x0), int(x1)) for x0, x1 in zip(starts, ends) if x1 - x0 + 1 >= min_segment_cells]
             total = sum(x1 - x0 + 1 for x0, x1 in segments)
             if total > best_total:

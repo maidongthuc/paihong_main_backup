@@ -194,27 +194,34 @@ def load_piece(
     }
 
 
-def plus_grow(mask: np.ndarray, spacing: int) -> np.ndarray:
+def plus_grow(mask: np.ndarray, spacing_x: int, spacing_y: Optional[int] = None) -> np.ndarray:
     """
     Grows the mask along rows and columns only (a plus-shaped kernel): spacing // 2 cells up and
-    left, the rest down and right. Two grown masks that do not overlap leave at least `spacing`
-    empty cells between the original masks along every row and every column ("đếm theo hàng/cột").
+    left, the rest down and right. Two grown masks that do not overlap leave at least `spacing_x`
+    empty cells between the original masks along every row and `spacing_y` along every column
+    ("đếm theo hàng/cột"; spacing_y defaults to spacing_x).
     The arms of the plus also keep corners from meeting diagonally.
     """
-    before, after = spacing // 2, spacing - spacing // 2
+    if spacing_y is None:
+        spacing_y = spacing_x
     grown = mask.copy()
-    for k in range(1, after + 1):
+    for k in range(1, spacing_x - spacing_x // 2 + 1):
         grown[:, k:] |= mask[:, :-k]
-        grown[k:, :] |= mask[:-k, :]
-    for k in range(1, before + 1):
+    for k in range(1, spacing_x // 2 + 1):
         grown[:, :-k] |= mask[:, k:]
+    for k in range(1, spacing_y - spacing_y // 2 + 1):
+        grown[k:, :] |= mask[:-k, :]
+    for k in range(1, spacing_y // 2 + 1):
         grown[:-k, :] |= mask[k:, :]
     return grown
 
 
-def spacing_pad(spacing_cells: int, extras_spacing_cells: int) -> int:
+def spacing_pad(spacing_cells: int, extras_spacing_cells: int, spacing_y_cells: Optional[int] = None) -> int:
     """Cells added on every side of a spacing mask: the longest arm of the growth."""
-    return max(spacing_cells - spacing_cells // 2, extras_spacing_cells - extras_spacing_cells // 2, 0)
+    if spacing_y_cells is None:
+        spacing_y_cells = spacing_cells
+    return max(spacing_cells - spacing_cells // 2, spacing_y_cells - spacing_y_cells // 2,
+               extras_spacing_cells - extras_spacing_cells // 2, 0)
 
 
 def spacing_mask(
@@ -223,18 +230,20 @@ def spacing_mask(
     spacing_cells: int,
     extras_spacing_cells: int,
     rotated: bool = False,
+    spacing_y_cells: Optional[int] = None,
 ) -> np.ndarray:
     """
-    The room a piece needs, as bits (SHOE_BIT: shoe grown by spacing_cells; ANY_BIT: shoe and marks
-    grown by extras_spacing_cells), padded by spacing_pad() cells on every side.
+    The room a piece needs, as bits (SHOE_BIT: shoe grown by spacing_cells along rows and
+    spacing_y_cells along columns, both spacing_cells by default; ANY_BIT: shoe and marks grown by
+    extras_spacing_cells), padded by spacing_pad() cells on every side.
     The piece is rotated before it grows, so odd spacings stay exact for rotated pieces too.
     """
     if rotated:
         core, extras = np.rot90(core, 2), np.rot90(extras, 2)
-    pad = spacing_pad(spacing_cells, extras_spacing_cells)
+    pad = spacing_pad(spacing_cells, extras_spacing_cells, spacing_y_cells)
     core_p = np.pad(core.astype(bool), pad)
     any_p = np.pad((core | extras).astype(bool), pad)
     mask = np.zeros(core_p.shape, np.uint8)
-    mask[plus_grow(core_p, spacing_cells)] |= SHOE_BIT
+    mask[plus_grow(core_p, spacing_cells, spacing_y_cells)] |= SHOE_BIT
     mask[plus_grow(any_p, extras_spacing_cells)] |= ANY_BIT
     return mask
