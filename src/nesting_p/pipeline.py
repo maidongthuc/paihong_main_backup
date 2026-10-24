@@ -16,7 +16,7 @@ from PIL import Image
 from .file_p_renderer import STRIP_WIDTH, render_file_p, strip_height, unsupported_code_chars
 from .foot_glyphs import COLORWAYS
 from .nesting_service import RasterNestingService
-from .raster_ops import load_piece, spacing_mask, spacing_pad
+from .raster_ops import SHOE_BORDER_COLOR, load_piece, spacing_mask, spacing_pad, swap_colours
 
 LAYOUT_STRATEGIES = ("optimal", "default_1", "default_2", "default_3", "freeform")
 # File P rule: when one more shoe fits with a margin of only 1.7 to 1.9 inch, ask the team lead
@@ -32,6 +32,9 @@ DEFAULT_OPTIONS = {
     "canvas_width_cells": 1032,      # one fabric panel
     "canvas_height_cells": None,     # freeform only: fixed cycle length (auto when None)
     "bg_color_hex": None,            # background of the C images (auto: edge colour and #91D2E2)
+    "border_color_hex": SHOE_BORDER_COLOR,  # outer border of the shoe (auto-detected when missing)
+    # Colours exchanged on a rotated piece: the hole details (ô màu lỗ khoét), màu 4 <-> màu 8
+    "rotated_color_swaps": (("#00FF00", "#0000FF"),),
     "background_hex": "#91D2E2",     # background of file P
     "separator_line": True,
     "separator_rows": 4,
@@ -72,6 +75,7 @@ def load_pieces_from_bytes(
     images: List[Tuple[str, bytes]],
     bg_color_hex: Optional[str] = None,
     target_sizes: Optional[List[Optional[Tuple[int, int]]]] = None,
+    border_color_hex: Optional[str] = SHOE_BORDER_COLOR,
 ) -> Dict:
     """
     Reads the left then the right piece once: colours, shoe and marks on the grid.
@@ -79,7 +83,7 @@ def load_pieces_from_bytes(
     """
     pieces = []
     for i, (name, data) in enumerate(images):
-        piece = load_piece(data, target_sizes[i] if target_sizes else None, bg_color_hex)
+        piece = load_piece(data, target_sizes[i] if target_sizes else None, bg_color_hex, border_color_hex)
         if not piece["core"].any():
             raise ValueError(f"No piece found in {name}: the image only has its background colour.")
         piece["name"] = name
@@ -87,13 +91,18 @@ def load_pieces_from_bytes(
     return {"pieces": pieces}
 
 
-def load_pieces(path_l: str, path_r: str, bg_color_hex: Optional[str] = None) -> Dict:
+def load_pieces(
+    path_l: str,
+    path_r: str,
+    bg_color_hex: Optional[str] = None,
+    border_color_hex: Optional[str] = SHOE_BORDER_COLOR,
+) -> Dict:
     """Reads both pieces from files (index 0 is the left piece, index 1 the right piece)."""
     images = []
     for path in (path_l, path_r):
         with open(path, "rb") as f:
             images.append((os.path.basename(path), f.read()))
-    return load_pieces_from_bytes(images, bg_color_hex)
+    return load_pieces_from_bytes(images, bg_color_hex, border_color_hex=border_color_hex)
 
 
 def _code_strip_settings(product_code: Optional[str], opts: Dict) -> Optional[Dict]:
@@ -233,6 +242,7 @@ def layout(loaded: Dict, strategy: str, product_code: Optional[str], opts: Dict)
         rgb = piece["rgb"]
         if p["is_rotated"]:
             core, every, rgb = np.rot90(core, 2), np.rot90(every, 2), np.rot90(rgb, 2)
+            rgb = swap_colours(rgb, opts["rotated_color_swaps"])
         pieces.append({"placement": p, "core": core, "mask": every, "rgb": rgb, "x": p["x"] + pad, "y": p["y"] + pad})
 
     separator = None
@@ -372,7 +382,7 @@ def create_files_p_nesting(
     _code_strip_settings(code, opts)
 
     os.makedirs(output_dir, exist_ok=True)
-    loaded = load_pieces(path_l, path_r, opts["bg_color_hex"])
+    loaded = load_pieces(path_l, path_r, opts["bg_color_hex"], opts["border_color_hex"])
     read_warnings = piece_warnings(loaded)
 
     files, results = [], []
