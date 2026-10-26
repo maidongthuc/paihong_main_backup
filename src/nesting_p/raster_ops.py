@@ -10,6 +10,9 @@ import numpy as np
 
 # The light blue ground of the EAT exports is background, whatever the corner pixel is
 FILE_P_BACKGROUND = "#91D2E2"
+# Outer border of the shoe in file C. When a piece has none of it, the border colour is
+# detected from the outline instead (older exports drew it in #0000FF)
+SHOE_BORDER_COLOR = "#AE14AE"
 # Colours this close to a background colour are background: this also drops the near-white
 # anti-aliasing just outside an outline
 BACKGROUND_TOLERANCE = 12
@@ -33,6 +36,16 @@ def hex_to_rgb(hex_color: str) -> Tuple[int, int, int]:
     if len(hex_color) != 6:
         raise ValueError(f"Invalid hex color format: {hex_color}")
     return int(hex_color[0:2], 16), int(hex_color[2:4], 16), int(hex_color[4:6], 16)
+
+
+def swap_colours(rgb: np.ndarray, pairs) -> np.ndarray:
+    """A copy of rgb with the two colours of every (hex, hex) pair exchanged (exact matches)."""
+    out = rgb.copy()
+    for a_hex, b_hex in pairs:
+        a, b = np.array(hex_to_rgb(a_hex), np.uint8), np.array(hex_to_rgb(b_hex), np.uint8)
+        is_a, is_b = (rgb == a).all(axis=2), (rgb == b).all(axis=2)
+        out[is_a], out[is_b] = b, a
+    return out
 
 
 def calculate_grid_size(
@@ -107,13 +120,16 @@ def piece_masks(
     rgb: np.ndarray,
     bg_color_hex: Optional[str] = None,
     transparent: Optional[np.ndarray] = None,
+    border_color_hex: Optional[str] = SHOE_BORDER_COLOR,
 ) -> Dict:
     """
     Splits a file C image into
-    - core: the shoe, every cell inside its outer border (#0000FF), its inside included
-      even where it has the background colour;
+    - core: the shoe, every cell inside its outer border (border_color_hex, #AE14AE), its inside
+      included even where it has the background colour;
     - extras: marks drawn outside the border, e.g. a cross above the toe.
     The background (the colour along the image edges, #91D2E2, or bg_color_hex when given) is neither.
+    When the piece has no cell of border_color_hex (or it is None), the border colour is the most
+    common colour of the piece outline.
     Returns {"core", "extras", "border_color", "warnings"} with boolean masks.
     """
     img = rgb.astype(np.int16)
@@ -132,10 +148,22 @@ def piece_masks(
     if not piece.any():
         return {"core": empty, "extras": empty, "border_color": None, "warnings": []}
 
-    # The border colour is the one the outer boundary of the piece is drawn in
-    boundary_colours = rgb[_outer_boundary(piece)]
-    colours, counts = np.unique(boundary_colours, axis=0, return_counts=True)
-    border = colours[np.argmax(counts)].astype(np.float64)
+    warnings: List[str] = []
+    border = None
+    if border_color_hex:
+        expected = np.array(hex_to_rgb(border_color_hex))
+        if np.any((np.abs(img - expected).max(axis=2) <= BACKGROUND_TOLERANCE) & piece):
+            border = expected.astype(np.float64)
+    if border is None:
+        # The border colour is the one the outer boundary of the piece is drawn in
+        boundary_colours = rgb[_outer_boundary(piece)]
+        colours, counts = np.unique(boundary_colours, axis=0, return_counts=True)
+        border = colours[np.argmax(counts)].astype(np.float64)
+        if border_color_hex:
+            warnings.append(
+                f"No {border_color_hex.upper()} border found: the outline colour "
+                f"#%02X%02X%02X is used as the shoe border." % tuple(int(v) for v in border)
+            )
     border_hex = "#%02X%02X%02X" % tuple(int(v) for v in border)
 
     # Border cells: the border colour and its blends towards the background (anti-aliasing)
@@ -148,7 +176,6 @@ def piece_masks(
     # Bridge the gaps that marks drawn over the border leave, then take what the border encloses.
     # Closing only ever adds cells, and the background is cut away again, so the shoe never
     # loses cells: at worst a mark close to the border counts as shoe (more room, never less).
-    warnings: List[str] = []
     for gap in BORDER_GAP_CELLS:
         size = 2 * (gap // 2) + 1
         # Pad with empty cells: OpenCV treats the outside of the image as set when eroding,
@@ -170,6 +197,7 @@ def load_piece(
     image_bytes: bytes,
     target_size: Optional[Tuple[int, int]] = None,
     bg_color_hex: Optional[str] = None,
+    border_color_hex: Optional[str] = SHOE_BORDER_COLOR,
 ) -> Dict:
     """
     Reads a file C image: its colours and masks on the grid (target_size = (width, height) in cells;
@@ -177,7 +205,7 @@ def load_piece(
     Masks are found at full resolution, then resized keeping every cell they touch.
     """
     rgb, transparent = decode_image(image_bytes)
-    masks = piece_masks(rgb, bg_color_hex, transparent)
+    masks = piece_masks(rgb, bg_color_hex, transparent, border_color_hex)
     core, extras = masks["core"], masks["extras"]
     if target_size and target_size != (rgb.shape[1], rgb.shape[0]):
         def shrink(mask):
