@@ -1121,10 +1121,10 @@ def create_file_p_v2(req: CreateFilePV2Request = Body(openapi_examples=CREATE_FI
         "success",
         data={
             "product_code": req.product_code,
-             "canvas_width_cells": FILE_P_TOTAL_WIDTH_CELLS // req.count,
+            "canvas_width_cells": FILE_P_TOTAL_WIDTH_CELLS // req.count,
             "files": result["files"],
-            # "best_strategy": result["best_strategy"],
-            # "results": result["results"],
+            "best_strategy": result["best_strategy"],
+            "results": result["results"],
             # "warnings": warnings,
         },
         message="Create file P v2 successfully.",
