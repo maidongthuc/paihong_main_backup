@@ -28,7 +28,9 @@ DEFAULT_OPTIONS = {
     "spacing_x_cells": None,         # along rows (left / right neighbours), default spacing_cells
     "spacing_y_cells": None,         # along columns (pieces above / below), default spacing_cells
     "extras_spacing_cells": 3,       # marks outside the shoe border (crosses) to anything else
-    "wales_per_inch": 25.0,          # turns margin_inches into cells
+    "wales_per_inch": 25.0,          # turns margin_inches into cells, and canvas width into mm
+    "courses_per_cm": 15.5,          # with cos_per_pixel, turns the canvas height into mm
+    "cos_per_pixel": 2.0,            # courses knitted per cell row
     "canvas_width_cells": 1032,      # one fabric panel
     "canvas_height_cells": None,     # freeform only: fixed cycle length (auto when None)
     "bg_color_hex": None,            # background of the C images (auto: edge colour and #91D2E2)
@@ -64,7 +66,20 @@ def resolve_options(**options) -> Dict:
     for key in ("spacing_x_cells", "spacing_y_cells", "extras_spacing_cells"):
         if opts[key] < 0:
             raise ValueError(f"{key} must be 0 or more")
+    for key in ("wales_per_inch", "courses_per_cm", "cos_per_pixel"):
+        if opts[key] <= 0:
+            raise ValueError(f"{key} must be more than 0")
     return opts
+
+
+def cells_to_mm(width_cells: int, height_cells: int, opts: Dict) -> Tuple[float, float]:
+    """
+    Physical size of a canvas, the inverse of raster_ops.calculate_grid_size:
+    width = cells / wales_per_inch inches, height = cells * cos_per_pixel / courses_per_cm cm.
+    """
+    width_mm = width_cells / opts["wales_per_inch"] * 25.4
+    height_mm = height_cells * opts["cos_per_pixel"] / opts["courses_per_cm"] * 10.0
+    return round(width_mm, 2), round(height_mm, 2)
 
 
 def _pad(opts: Dict) -> int:
@@ -315,10 +330,13 @@ def layout(loaded: Dict, strategy: str, product_code: Optional[str], opts: Dict)
 
     # Efficiency is measured on the real pieces, not on the spacing masks
     used_cells = sum(int(item["mask"].sum()) for item in pieces)
+    width_mm, height_mm = cells_to_mm(canvas_width, period, opts)
     summary = {
         "layout_strategy": strategy,
         "canvas_width_cells": canvas_width,
         "canvas_height_cells": period,
+        "canvas_width_mm": width_mm,
+        "canvas_height_mm": height_mm,
         "total_sets_placed": pairs,
         "efficiency_percentage": round(used_cells / (canvas_width * period) * 100, 2),
         "spacing_cells": opts["spacing_cells"],

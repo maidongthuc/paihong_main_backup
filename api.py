@@ -997,6 +997,14 @@ class CreateFilePV2Request(BaseModel):
         default=25.0,
         description="[OPTIONAL - mac dinh: 25] Cap kim ve (so o tren 1 inch), dung doi bien margin_inches ra so o. Mac dinh: 25",
     )
+    courses_per_cm: float = Field(
+        default=15.5, gt=0,
+        description="[OPTIONAL - mac dinh: 15.5] So hang det tren 1 cm, dung doi chieu cao file P ra mm. Mac dinh: 15.5",
+    )
+    cos_per_pixel: float = Field(
+        default=2.0, gt=0,
+        description="[OPTIONAL - mac dinh: 2] So hang det tren 1 o, dung doi chieu cao file P ra mm. Mac dinh: 2",
+    )
     margin_inches: float = Field(default=2.0, description="[OPTIONAL - mac dinh: 2] Bien toi thieu moi ben kho vai (inch). Mac dinh: 2")
     spacing_cells: int = Field(
         default=8, ge=0,
@@ -1100,6 +1108,8 @@ def create_file_p_v2(req: CreateFilePV2Request = Body(openapi_examples=CREATE_FI
             strip_code=strip_code,
             double_bed=(req.type_machine or "S").upper() == "D",
             wales_per_inch=req.wales_per_inch,
+            courses_per_cm=req.courses_per_cm,
+            cos_per_pixel=req.cos_per_pixel,
             panel_number=req.panel_number,
             margin_inches=req.margin_inches,
             spacing_cells=req.spacing_cells,
@@ -1121,10 +1131,21 @@ def create_file_p_v2(req: CreateFilePV2Request = Body(openapi_examples=CREATE_FI
         "success",
         data={
             "product_code": req.product_code,
-             "canvas_width_cells": FILE_P_TOTAL_WIDTH_CELLS // req.count,
+            "canvas_width_cells": FILE_P_TOTAL_WIDTH_CELLS // req.count,
             "files": result["files"],
-            # "best_strategy": result["best_strategy"],
-            # "results": result["results"],
+            "canvas_sizes": [
+                {
+                    "layout_strategy": r["layout_strategy"],
+                    "file": r["file"],
+                    "width_cells": r["canvas_width_cells"],
+                    "height_cells": r["canvas_height_cells"],
+                    "width_mm": r["canvas_width_mm"],
+                    "height_mm": r["canvas_height_mm"],
+                }
+                for r in result["results"] if "error" not in r
+            ],
+            "best_strategy": result["best_strategy"],
+            "results": result["results"],
             # "warnings": warnings,
         },
         message="Create file P v2 successfully.",
