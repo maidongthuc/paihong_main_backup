@@ -15,8 +15,11 @@ def baobien_10_01(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
     }
     remap_colors_upscale(image_path, f"{work_dir}/image_stretched.png", pattern_map=PATTERN_MAP_1)
     PATTERN_MAP_2 = {
-        PALETTE[2]: [[5, 6], [3, 4]],
-        PALETTE[6]: [[9, 10], [7, 8]],
+        # PALETTE[2]: [[5, 6], [3, 4]],
+        PALETTE[2]: [[6, 5], [4, 3]],
+
+        # PALETTE[6]: [[9, 10], [7, 8]],
+        PALETTE[6]: [[10, 9], [8, 7]],
         # PALETTE[18]: [[0, 1], [0, 1]],
     }
 

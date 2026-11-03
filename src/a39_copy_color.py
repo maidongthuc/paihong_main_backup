@@ -5,7 +5,7 @@ import numpy as np
 
 
 def copy_color_to_black(image_path, output_path=None, target_rgb=(255, 225, 25),
-                        tolerance=15):
+                        tolerance=15, fill_rgb=(0, 0, 255)):
     """Tao anh moi cung kich thuoc, nen trang; pixel co mau target -> den.
 
     Cac pixel trong anh goc co RGB gan bang ``target_rgb`` (sai lech moi kenh
@@ -17,6 +17,7 @@ def copy_color_to_black(image_path, output_path=None, target_rgb=(255, 225, 25),
         output_path (str): noi luu. Mac dinh ghi de len input.
         target_rgb (tuple): mau can copy, theo thu tu (R, G, B).
         tolerance (int): sai lech cho phep moi kenh. 0 = khop chinh xac.
+        fill_rgb (tuple): mau to cho pixel khop, theo thu tu (R, G, B).
 
     Returns:
         str: duong dan anh da luu.
@@ -43,8 +44,8 @@ def copy_color_to_black(image_path, output_path=None, target_rgb=(255, 225, 25),
     n = int(match.sum())
     print(f"Matched {n} pixel(s) near rgb{target_rgb} (tol={tolerance}) -> black")
 
-    # Cac pixel trung mau -> den.
-    out[match] = (255, 0, 0)
+    # Cac pixel trung mau -> fill_rgb (doi sang BGR cho OpenCV).
+    out[match] = fill_rgb[::-1]
 
     cv2.imwrite(output_path, out)
     return output_path

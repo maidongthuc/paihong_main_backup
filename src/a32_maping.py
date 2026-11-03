@@ -50,22 +50,25 @@ def find_label_box(image, x, y, w, h):
     return bx, by, bx + bw, by + bh
 
 
-def swap_colors(image, c1, c2):
-    """Đổi chỗ 2 màu (BGR) trong ảnh, trả về ảnh mới."""
+def swap_green_blue(image):
+    """Đổi chỗ màu xanh lá <-> xanh dương (gần đúng, vd (0,230,0), (16,76,210)).
+
+    Xanh lá: G >= 128, R và B <= 80. Xanh dương: B >= 128, R <= 80, G <= 120.
+    Đổi bằng cách hoán đổi kênh G và B nên giữ được độ đậm nhạt. Ảnh BGR.
+    """
+    b = image[..., 0].astype(int)
+    g = image[..., 1].astype(int)
+    r = image[..., 2].astype(int)
+    is_green = (g >= 128) & (r <= 80) & (b <= 80)
+    is_blue = (b >= 128) & (r <= 80) & (g <= 120)
+    m = is_green | is_blue
     out = image.copy()
-    m1 = np.all(image == c1, axis=2)
-    m2 = np.all(image == c2, axis=2)
-    out[m1] = c2
-    out[m2] = c1
+    out[m] = image[m][:, [1, 0, 2]]  # BGR -> GBR: hoán đổi kênh B và G
     return out
 
 
-# Khi lật ngược (_F): đổi màu xanh lá RGB(0,255,0) <-> xanh dương RGB(0,0,255)
-GREEN_BGR = (0, 255, 0)
-BLUE_BGR = (255, 0, 0)
-
-
-def process_image(image_path, code_product):
+def process_image(image_path, code_product, side=None):
+    """`side`: "L" / "R" để chỉ định bên; None = tự xác định bằng template."""
     image = cv2.imread(image_path)
     if image is None:
         print(f"{image_path} not found")
@@ -75,40 +78,45 @@ def process_image(image_path, code_product):
 
     # 1. Xác định ảnh là L hay R (lấy bên có score cao nhất)
     scores = {s: match(image, templates[s])[0] for s in ("L", "R")}
-    side = max(scores, key=scores.get)
-    if scores[side] < THRESHOLD:
-        print(f"❌ L/R NOT FOUND (L={scores['L']:.2f}, R={scores['R']:.2f})")
-        return None
+    if side is None:
+        side = max(scores, key=scores.get)
+    label_found = scores[side] >= THRESHOLD
     other = "R" if side == "L" else "L"
-    print(f"Side found: {side} (score {scores[side]:.2f})")
+    if label_found:
+        print(f"Side: {side} (score {scores[side]:.2f})")
+    else:
+        # không có nhãn L/R -> vẫn xử lý, chỉ lật ảnh, không thay chữ L <-> R
+        print(f"⚠️ L/R label NOT FOUND (L={scores['L']:.2f}, R={scores['R']:.2f}) "
+              f"-> side {side}, flip only")
 
     # 2. Lật trái-phải. Nhãn (vd "9L") cũng bị lật gương, nên dán lại khung
     #    nhãn gốc (chưa lật) vào vị trí đối xứng rồi thay chữ L <-> R -> "9R"
     flipped = cv2.flip(image, 1)
-    W = image.shape[1]
-    h, w = templates[side].shape[:2]
-    _, (x, y) = match(image, templates[side])
-    box = find_label_box(image, x, y, w, h)
-    if box is not None:
-        x1, y1, x2, y2 = box
-        nx1 = W - x2  # vị trí khung nhãn sau khi lật
-        flipped[y1:y2, nx1:nx1 + (x2 - x1)] = image[y1:y2, x1:x2]
-        lx = nx1 + (x - x1)  # chữ L/R giữ nguyên vị trí trong khung
-        flipped[y:y + h, lx:lx + w] = templates[other]
-    else:
-        # fallback: chỉ thay chữ L/R đã lật
-        score, (x, y) = match(flipped, templates[f"{side}_flipped"])
-        if score >= THRESHOLD:
-            flipped[y:y + h, x:x + w] = templates[other]
+    if label_found:
+        W = image.shape[1]
+        h, w = templates[side].shape[:2]
+        _, (x, y) = match(image, templates[side])
+        box = find_label_box(image, x, y, w, h)
+        if box is not None:
+            x1, y1, x2, y2 = box
+            nx1 = W - x2  # vị trí khung nhãn sau khi lật
+            flipped[y1:y2, nx1:nx1 + (x2 - x1)] = image[y1:y2, x1:x2]
+            lx = nx1 + (x - x1)  # chữ L/R giữ nguyên vị trí trong khung
+            flipped[y:y + h, lx:lx + w] = templates[other]
         else:
-            print(f"❌ {side}_flipped NOT FOUND (score {score:.2f})")
+            # fallback: chỉ thay chữ L/R đã lật
+            score, (x, y) = match(flipped, templates[f"{side}_flipped"])
+            if score >= THRESHOLD:
+                flipped[y:y + h, x:x + w] = templates[other]
+            else:
+                print(f"❌ {side}_flipped NOT FOUND (score {score:.2f})")
 
-    # 3. Lưu ảnh mỗi bên + bản xoay 180 độ (_F) vào OUTPUT_DIR
+    # 3. Lưu ảnh mỗi bên + bản xoay 180 độ có đổi màu (_F) vào OUTPUT_DIR
     out_dir = OUTPUT_DIR
     os.makedirs(out_dir, exist_ok=True)
     saved = []
     for s, img in ((side, image), (other, flipped)):
-        img_f = swap_colors(cv2.rotate(img, cv2.ROTATE_180), GREEN_BGR, BLUE_BGR)
+        img_f = swap_green_blue(cv2.rotate(img, cv2.ROTATE_180))
         for suffix, out in (("", img), ("_F", img_f)):
             path = os.path.join(out_dir, f"image_{code_product}_{s}{suffix}.png")
             cv2.imwrite(path, out)

@@ -43,11 +43,12 @@ from src.a34_change_color_channel import change_color_channel_3
 from src.a16_5_process_point_2 import scale_points_to_image
 from pathlib import Path
 from src.a35_change_color import change_color
-from src.a36_paint_color import paint_regions
+from src.a36_paint_color import paint_regions, REGION_COLORS
 from src.a37_expand_pixel import expand_image, shrink_image
 from src.d4_color import PALETTE
 from src.a38_change_neighbor import recolor_by_neighbor
 from src.a39_copy_color import copy_color_to_black
+from src.a41_red_tiles import red_lines_to_tiles
 from src.a40_merge import merge_images
 from src.a15_process_line import process_line
 from src.a32_maping import process_image
@@ -372,6 +373,39 @@ def delete_anchors_endpoint(req: RotateRequest):
         message="Delete anchors endpoint ready.",
     )
 
+class GreenVlinesRequest(BaseModel):
+    product_code: str
+    url_svg: str
+
+
+@app.post("/api/v1/green_to_vlines", tags=["SVG"])
+@lock_by_product
+def green_to_vlines_endpoint(req: GreenVlinesRequest):
+    """
+    Moi path mau xanh la (#00ff00) -> 1 duong thang dung tai tam bbox.
+    Cac path mau khac giu nguyen. Tra ve duong dan SVG ket qua.
+    """
+    try:
+        file_path = download_image(req.url_svg, f"{req.product_code}_green_vlines")
+    except Exception as e:
+        return api_response("error", message=f"Download failed: {e}", http_code=400)
+    if not os.path.exists(file_path):
+        return api_response("error", message=f"File not found: {file_path}",
+                            http_code=404)
+
+    out_dir = "output_6"
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, f"{req.product_code}_green_vlines.svg")
+
+    paths_to_vlines(file_path, out_path, color="#00ff00")
+
+    return api_response(
+        "success",
+        data={"path_svg": os.path.abspath(out_path)},
+        message="Green paths converted to vertical lines.",
+    )
+
+
 @app.post("/api/v1/color_paths", tags=["SVG"])
 @lock_by_product
 def color_paths_endpoint(req: RotateRequest):
@@ -392,7 +426,7 @@ def color_paths_endpoint(req: RotateRequest):
         model_path="models/COLOR_BLUE.pt",
         threshold=0.9,
     )
-    color_paths(file_path, result, (0, 0, 255), out_path, STROKE_WIDTH)
+    color_paths(file_path, result, (174, 20, 174), out_path, STROKE_WIDTH)
 
     result = predict_and_process(
         path_svg=file_path,
@@ -740,16 +774,16 @@ def smart_s(req: SpecsRequest):
         svg_to_image_wh(file, original_png, width=w_pixels, height=h_pixels)
         change_color_channel_3(original_png, color)
         images.append(original_png)
-        if color == "#0000ff":  # blue -> crop whitespace
+        if color == "#ae14ae":  # blue -> crop whitespace
             png_out_0000ff = str(Path(file).with_suffix(".png"))
             svg_to_image_wh(file, png_out_0000ff, w_pixels, h_pixels)
-            out_1 = change_color(png_out_0000ff, "#0000ff")
+            out_1 = change_color(png_out_0000ff, "#ae14ae")
             painted = os.path.join(work_dir, "output_painted.png")
             painted_2 = os.path.join(work_dir, "output_painted_2.png")
             out_2 = paint_regions(out_1, painted)
             expand_image(painted, 1, painted)
             NEIGHBOR_MAP = {
-                (PALETTE[0], PALETTE[31]): PALETTE[4],
+                (PALETTE[0], (174, 20, 174)): PALETTE[4],   # #ae14ae
             }
 
             result = recolor_by_neighbor(painted, painted_2, NEIGHBOR_MAP)
@@ -758,6 +792,7 @@ def smart_s(req: SpecsRequest):
                     painted_2,
                     result_png,
                     target_rgb=(255, 225, 25),
+                    fill_rgb=(174, 20, 174),   # #ae14ae
                 )
             images.append(result_png)
             continue
@@ -861,9 +896,76 @@ def merge_images_endpoint(req: MergeImagesRequest):
         message="Images merged successfully.",
     )
 
+class RedTilesRequest(BaseModel):
+    product_code: str
+    url_image: str
+
+
+@app.post("/api/v1/red_tiles", tags=["PIXEL"])
+@lock_by_product
+def red_tiles_endpoint(req: RedTilesRequest):
+    """
+    Thay cac net mau do trong anh bang chuoi o 3x3 (vien do, tam trang) lien tiep.
+    """
+    try:
+        image_path = download_image(req.url_image, f"{req.product_code}_red_tiles")
+    except Exception as e:
+        return api_response("error", message=f"Download failed: {e}", http_code=400)
+    if not os.path.exists(image_path):
+        return api_response("error", message=f"File not found: {image_path}",
+                            http_code=404)
+
+    os.makedirs("output_6", exist_ok=True)
+    out_path = os.path.join("output_6", f"{req.product_code}_red_tiles.png")
+    try:
+        red_lines_to_tiles(image_path, out_path, only_tiles=True)
+    except FileNotFoundError as e:
+        return api_response("error", message=str(e), http_code=422)
+
+    return api_response(
+        "success",
+        data={"files": [os.path.abspath(out_path)]},
+        message="Red lines converted to red-white tiles.",
+    )
+
+class PaintRegionsRequest(BaseModel):
+    product_code: str
+    url_image: str
+
+
+@app.post("/api/v1/paint_regions", tags=["PIXEL"])
+@lock_by_product
+def paint_regions_endpoint(req: PaintRegionsRequest):
+    """
+    To moi vung trang duoc bao kin boi net ve bang 1 mau rieng.
+    Net ve va nen ben ngoai giu nguyen.
+    """
+    try:
+        image_path = download_image(req.url_image, f"{req.product_code}_paint_regions")
+    except Exception as e:
+        return api_response("error", message=f"Download failed: {e}", http_code=400)
+    if not os.path.exists(image_path):
+        return api_response("error", message=f"File not found: {image_path}",
+                            http_code=404)
+
+    os.makedirs("output_6", exist_ok=True)
+    out_path = os.path.join("output_6", f"{req.product_code}_paint_regions.png")
+    try:
+        paint_regions(image_path, out_path, border_color=(198, 234, 255),  # #c6eaff
+                      colors=REGION_COLORS)
+    except FileNotFoundError as e:
+        return api_response("error", message=str(e), http_code=422)
+
+    return api_response(
+        "success",
+        data={"path_image": os.path.abspath(out_path)},
+        message="Regions painted with distinct colors.",
+    )
+
 class CreateFileCRequest(BaseModel):
     product_code: str
     url_image: str  # path to the customer's file
+    side: Optional[Literal["left", "right"]] = None  # None = tu xac dinh L/R bang template
 
 @app.post("/api/v1/create_files_c", tags=["PIXEL"])
 @lock_by_product
@@ -880,14 +982,15 @@ def create_files_c_endpoint(req: CreateFileCRequest):
                             http_code=404)
 
     try:
-        saved = process_image(image_path, req.product_code)
+        side = {"left": "L", "right": "R"}.get(req.side)
+        saved = process_image(image_path, req.product_code, side=side)
     except FileNotFoundError as e:
         # thiếu ảnh template L/R (đường dẫn tương đối theo thư mục chạy server)
         return api_response("error", message=f"Template not found: {e}", http_code=500)
 
     if not saved:
         return api_response("error",
-                            message="Cannot read image or detect L/R label (see server log)",
+                            message="Cannot read image (see server log)",
                             http_code=422)
 
     saved = [os.path.abspath(p) for p in saved]
