@@ -42,7 +42,7 @@ def _distinct_colors(n):
 
 
 def paint_regions(image_path, output_path=None, white_threshold=245, min_enclosed_sides=3,
-                  border_color=(255, 255, 255), colors=None):
+                  border_color=(255, 255, 255), colors=None, min_area=0):
     """Color white regions enclosed by non-white pixels on at least 3 sides.
 
     A "region" is a group of white pixels connected in the 4 directions
@@ -64,6 +64,8 @@ def paint_regions(image_path, output_path=None, white_threshold=245, min_enclose
             (white regions touching the image border). Default white.
         colors (list): list of (R, G, B) used in order for the enclosed
             regions (cycled if there are more regions). None = evenly spread hues.
+        min_area (int): enclosed regions smaller than this many pixels are
+            left as-is (not painted). Default 0 = paint all.
 
     Returns:
         str: the saved image path.
@@ -102,10 +104,13 @@ def paint_regions(image_path, output_path=None, white_threshold=245, min_enclose
     # Repaint only regions that touch NO border AND are enclosed on at least
     # ``min_enclosed_sides`` directions (a fully enclosed region touches no
     # border, so enclosed_sides == 4 >= min_enclosed_sides).
+    areas = np.bincount(labels.ravel(), minlength=num_labels)
     enclosed = [lb for lb in range(1, num_labels)
                 if lb not in border_labels and enclosed_sides(lb) >= min_enclosed_sides]
+    n_small = sum(areas[lb] < min_area for lb in enclosed)
+    enclosed = [lb for lb in enclosed if areas[lb] >= min_area]
     print(f"Found {num_labels - 1} white region(s): "
-          f"{len(enclosed)} enclosed (repainted), "
+          f"{len(enclosed)} enclosed (repainted), {n_small} small (< {min_area} px, skipped), "
           f"{len(border_labels)} touching border (forced white)")
 
     # Keep the original image as-is (strokes stay exactly as in the input).

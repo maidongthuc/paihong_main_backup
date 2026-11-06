@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# File khoa theo product (tao luc chay API)
+locks/
+
+# Ket qua sinh ra khi chay API
+output_6/
+output_2/
+# output/: bo qua het, chi giu cac CSV du lieu train (COLOR_*.csv, train_db*.csv, ...)
+output/*
+!output/*.csv
+
+# Ban backup
+backup/
+models_backup/
+models copy/
+*.bak_*
+
+test/

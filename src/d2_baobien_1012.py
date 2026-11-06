@@ -18,15 +18,19 @@ def baobien_10_12(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
                   output_path="output_4/result.png", work_dir="output_5"):
     os.makedirs(work_dir, exist_ok=True)
     PATTERN_MAP_1 = {
-        T_SRC: [[2], [2]],
-        CD_SRC: [[6], [6]],
-        BACKGROUND_SRC: [[18], [18]],
+        T_SRC: [[2]],
+        CD_SRC: [[6]],
+        BACKGROUND_SRC: [[18]],
     }
     remap_colors_upscale(image_path, f"{work_dir}/image_stretched.png", pattern_map=PATTERN_MAP_1)
 
     PATTERN_MAP_2 = {
         PALETTE[2]: [[5, 6], [3, 4]],
         PALETTE[6]: [[9, 10], [7, 8]],
+
+        # PALETTE[2]: [[5, 6], [18, 18]],
+        # PALETTE[6]: [[9, 10], [18, 18]],
+
         # PALETTE[18]: [[0, 1], [0, 1]],
     }
 

@@ -49,6 +49,8 @@ from src.d4_color import PALETTE
 from src.a38_change_neighbor import recolor_by_neighbor
 from src.a39_copy_color import copy_color_to_black
 from src.a41_red_tiles import red_lines_to_tiles
+from src.a42_remove_hidden_paths import remove_hidden_paths
+import xml.etree.ElementTree as ET
 from src.a40_merge import merge_images
 from src.a15_process_line import process_line
 from src.a32_maping import process_image
@@ -372,6 +374,43 @@ def delete_anchors_endpoint(req: RotateRequest):
         },
         message="Delete anchors endpoint ready.",
     )
+
+class RemoveHiddenRequest(BaseModel):
+    product_code: str
+    url_svg: str
+
+
+@app.post("/api/v1/remove_hidden_paths", tags=["SVG"])
+@lock_by_product
+def remove_hidden_paths_endpoint(req: RemoveHiddenRequest):
+    """
+    Xoa cac path nam duoi (bi path ve sau de trung len). Tra ve duong dan SVG ket qua.
+    """
+    try:
+        file_path = download_image(req.url_svg, f"{req.product_code}_remove_hidden")
+    except Exception as e:
+        return api_response("error", message=f"Download failed: {e}", http_code=400)
+    if not os.path.exists(file_path):
+        return api_response("error", message=f"File not found: {file_path}",
+                            http_code=404)
+
+    out_dir = "output_6"
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, f"{req.product_code}_remove_hidden.svg")
+
+    try:
+        removed = remove_hidden_paths(file_path, out_path)
+    except ET.ParseError as e:
+        return api_response("error",
+                            message=f"url_svg is not a valid SVG file ({os.path.basename(file_path)}): {e}",
+                            http_code=400)
+
+    return api_response(
+        "success",
+        data={"path_svg": os.path.abspath(out_path), "removed_paths": removed},
+        message=f"Removed {len(removed)} hidden path(s).",
+    )
+
 
 class GreenVlinesRequest(BaseModel):
     product_code: str
@@ -952,7 +991,7 @@ def paint_regions_endpoint(req: PaintRegionsRequest):
     out_path = os.path.join("output_6", f"{req.product_code}_paint_regions.png")
     try:
         paint_regions(image_path, out_path, border_color=(198, 234, 255),  # #c6eaff
-                      colors=REGION_COLORS)
+                      colors=REGION_COLORS, min_area=5)  # bo qua vung < 5 px
     except FileNotFoundError as e:
         return api_response("error", message=str(e), http_code=422)
 

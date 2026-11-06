@@ -9,8 +9,6 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 import shapely
-from shapely.geometry import LineString
-from shapely.ops import unary_union
 from svgpathtools import parse_path
 
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -50,16 +48,37 @@ def remove_hidden_paths(svg_in, svg_out, tol=1.0, min_ratio=0.95, step=0.5):
              if el.tag.split("}")[-1] == "path" and el.get("d")]
     subs = [_subpaths(el.get("d"), step) for el in paths]
 
+    # Tat ca diem mau (kem chi so path) va tat ca doan thang nho (kem chi so path)
+    pts, pt_owner, segs, seg_owner = [], [], [], []
+    for i, s in enumerate(subs):
+        for p in s:
+            a = np.asarray(p, dtype=float)
+            pts.append(a)
+            pt_owner.append(np.full(len(a), i))
+            if len(a) >= 2:
+                segs.append(np.stack([a[:-1], a[1:]], axis=1))   # (n-1, 2, 2)
+                seg_owner.append(np.full(len(a) - 1, i))
+    if not pts or not segs:
+        tree.write(svg_out, encoding="utf-8", xml_declaration=True)
+        return []
+    pts, pt_owner = np.concatenate(pts), np.concatenate(pt_owner)
+    segs, seg_owner = np.concatenate(segs), np.concatenate(seg_owner)
+
+    # 1 chi muc khong gian cho moi doan + 1 truy van: diem nao nam cach doan nao <= tol
+    index = shapely.STRtree(shapely.linestrings(segs))
+    p_idx, s_idx = index.query(shapely.points(pts), predicate="dwithin", distance=tol)
+    # chi tinh la "bi de" neu doan do thuoc path ve SAU (chi so lon hon)
+    hit = seg_owner[s_idx] > pt_owner[p_idx]
+    covered = np.zeros(len(pts), bool)
+    covered[p_idx[hit]] = True
+
+    n_pts = np.bincount(pt_owner, minlength=len(paths))
+    n_cov = np.bincount(pt_owner[covered], minlength=len(paths))
     removed = []
-    for i, el in enumerate(paths):
-        above = [LineString(p) for s in subs[i + 1:] for p in s if len(p) >= 2]
-        if not above:
+    for i in range(len(paths)):
+        if n_pts[i] == 0:
             continue
-        cover = unary_union(above).buffer(tol)
-        pts = np.array([p for s in subs[i] for p in s])
-        if not len(pts):
-            continue
-        ratio = shapely.intersects_xy(cover, pts[:, 0], pts[:, 1]).mean()
+        ratio = n_cov[i] / n_pts[i]
         if ratio >= min_ratio:
             removed.append(i)
             print(f"path {i}: {ratio:.0%} covered -> removed")
