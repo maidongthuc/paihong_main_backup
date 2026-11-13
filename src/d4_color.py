@@ -31,4 +31,8 @@ PALETTE = {
     29: (218, 165, 32),    # vàng kim
     30: (199, 21, 133),    # hồng đậm
     31: (0, 0, 255),      # xanh dương đậm
+    32: (214, 72, 72),     # EAT nen (do gach)
+    33: (234, 161, 48),    # EAT hang le (cam)
+    34: (255, 255, 101),   # EAT hang chan (vang)
+    35: (145, 214, 101),   # EAT (xanh la)
 }

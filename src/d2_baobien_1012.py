@@ -14,8 +14,54 @@ from src.d4_color import PALETTE
 #     BACKGROUND_SRC: [[18], [18]],
 # }
 # remap_colors_upscale("image_original.png", "image_stretched.png", pattern_map=PATTERN_MAP_1)
+
+# Buoc doi mau lan 3 co 2 phien ban (chi khac nhau o bang nay):
+#   A: ma don 10-12            (khop mau 99RF0294-1 EAT-JC代碼10-12)
+#   B: phan 1012 trong ma 8 so (1011-1211, 1110-1112; khop mau E490055N, X64012QA, X75612QA)
+NEIGHBOR_MAP_3_A = {
+    (PALETTE[20], PALETTE[18]): PALETTE[22],
+    (PALETTE[20], PALETTE[21]): PALETTE[22],
+    (PALETTE[20], PALETTE[16]): PALETTE[23],
+    (PALETTE[20], PALETTE[14]): PALETTE[23],
+
+    (PALETTE[21], PALETTE[18]): PALETTE[22],
+    (PALETTE[21], PALETTE[20]): PALETTE[22],
+    (PALETTE[21], PALETTE[15]): PALETTE[23],
+    (PALETTE[21], PALETTE[13]): PALETTE[23],
+}
+
+NEIGHBOR_MAP_3_B = {
+    (PALETTE[20], PALETTE[18]): PALETTE[22],
+    (PALETTE[20], PALETTE[21]): PALETTE[24],   # khac A: 22 -> 24
+    (PALETTE[20], PALETTE[16]): PALETTE[23],
+    (PALETTE[20], PALETTE[14]): PALETTE[23],
+
+    (PALETTE[21], PALETTE[18]): PALETTE[22],
+    (PALETTE[21], PALETTE[20]): PALETTE[24],   # khac A: 22 -> 24
+    (PALETTE[21], PALETTE[15]): PALETTE[23],
+    (PALETTE[21], PALETTE[13]): PALETTE[23],
+
+    (PALETTE[15], PALETTE[16]): PALETTE[23],   # them so voi A
+    (PALETTE[15], PALETTE[14]): PALETTE[23],   # them so voi A
+}
+
+
 def baobien_10_12(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
-                  output_path="output_4/result.png", work_dir="output_5"):
+                  output_path="output_4/result.png", work_dir="output_5", wrap=False):
+    """Ma don 10-12 (bang NEIGHBOR_MAP_3_A)."""
+    return _baobien_10_12(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
+                          output_path, work_dir, wrap, variant_b=False)
+
+
+def baobien_10_12_b(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
+                    output_path="output_4/result.png", work_dir="output_5", wrap=False):
+    """Phan 1012 trong ma 8 so 1011-1211 / 1110-1112 (bang NEIGHBOR_MAP_3_B)."""
+    return _baobien_10_12(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
+                          output_path, work_dir, wrap, variant_b=True)
+
+
+def _baobien_10_12(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
+                   output_path, work_dir, wrap, variant_b):
     os.makedirs(work_dir, exist_ok=True)
     PATTERN_MAP_1 = {
         T_SRC: [[2]],
@@ -66,7 +112,7 @@ def baobien_10_12(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
         (PALETTE[10], PALETTE[18]): PALETTE[15],
     }
 
-    recolor_by_left_neighbor(f"{work_dir}/image_stretched_2.png", f"{work_dir}/image_neighbor.png", neighbor_map=NEIGHBOR_MAP)
+    recolor_by_left_neighbor(f"{work_dir}/image_stretched_2.png", f"{work_dir}/image_neighbor.png", neighbor_map=NEIGHBOR_MAP, wrap=wrap)
 
     PATTERN_MAP_3 = {
         PALETTE[3]: [[18]],
@@ -99,7 +145,7 @@ def baobien_10_12(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
         (PALETTE[13], PALETTE[18]): PALETTE[21],
     }
 
-    recolor_by_left_neighbor(f"{work_dir}/image_stretched_3.png", f"{work_dir}/image_neighbor_2.png", neighbor_map=NEIGHBOR_MAP_2)
+    recolor_by_left_neighbor(f"{work_dir}/image_stretched_3.png", f"{work_dir}/image_neighbor_2.png", neighbor_map=NEIGHBOR_MAP_2, wrap=wrap)
 
     PATTERN_MAP_4 = {
         PALETTE[6]: [[18]],
@@ -108,19 +154,9 @@ def baobien_10_12(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
 
     remap_colors_pattern(f"{work_dir}/image_neighbor_2.png", f"{work_dir}/image_stretched_4.png", pattern_map=PATTERN_MAP_4)
 
-    NEIGHBOR_MAP_3 = {
-        (PALETTE[20], PALETTE[18]): PALETTE[22],
-        (PALETTE[20], PALETTE[21]): PALETTE[22],
-        (PALETTE[20], PALETTE[16]): PALETTE[23],
-        (PALETTE[20], PALETTE[14]): PALETTE[23],
+    NEIGHBOR_MAP_3 = NEIGHBOR_MAP_3_B if variant_b else NEIGHBOR_MAP_3_A
 
-        (PALETTE[21], PALETTE[18]): PALETTE[22],
-        (PALETTE[21], PALETTE[20]): PALETTE[22],
-        (PALETTE[21], PALETTE[15]): PALETTE[23],
-        (PALETTE[21], PALETTE[13]): PALETTE[23],
-    }
-
-    recolor_by_left_neighbor(f"{work_dir}/image_stretched_4.png", f"{work_dir}/image_neighbor_3.png", neighbor_map=NEIGHBOR_MAP_3)
+    recolor_by_left_neighbor(f"{work_dir}/image_stretched_4.png", f"{work_dir}/image_neighbor_3.png", neighbor_map=NEIGHBOR_MAP_3, wrap=wrap)
 
 
     PATTERN_MAP_5 = {
@@ -160,10 +196,15 @@ def baobien_10_12_back(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
                        output_path="output_4/result.png", work_dir="output_5"):
     """Giong baobien_10_12 nhung cac buoc doi mau theo hang xom NHIN BEN TRAI."""
     os.makedirs(work_dir, exist_ok=True)
+    # PATTERN_MAP_1 = {
+    #     T_SRC: [[2], [2]],
+    #     CD_SRC: [[6], [6]],
+    #     BACKGROUND_SRC: [[18], [18]],
+    # }
     PATTERN_MAP_1 = {
-        T_SRC: [[2], [2]],
-        CD_SRC: [[6], [6]],
-        BACKGROUND_SRC: [[18], [18]],
+        T_SRC: [[2]],
+        CD_SRC: [[6]],
+        BACKGROUND_SRC: [[18]],
     }
     remap_colors_upscale(image_path, f"{work_dir}/image_stretched.png", pattern_map=PATTERN_MAP_1)
 

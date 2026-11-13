@@ -12,12 +12,14 @@ Dùng chung định nghĩa màu với change_color.py.
 
 from PIL import Image
 
-def recolor_by_left_neighbor(src_path, dst_path, neighbor_map):
+def recolor_by_left_neighbor(src_path, dst_path, neighbor_map, wrap=False):
     """Đổi màu pixel bên phải dựa trên pixel bên trái và lưu kết quả.
 
     Args:
         src_path: đường dẫn ảnh nguồn.
         dst_path: đường dẫn ảnh xuất ra.
+        wrap: True -> ảnh lặp vòng theo chiều ngang: pixel bên trái của
+            cột 0 là cột cuối cùng (w - 1). False -> cột 0 không được xét.
 
     Returns:
         Dict đếm số pixel đã đổi cho mỗi cặp (trái, phải).
@@ -36,6 +38,11 @@ def recolor_by_left_neighbor(src_path, dst_path, neighbor_map):
             key = (row[x], row[x + 1])
             if key in neighbor_map:
                 px[x + 1, y] = neighbor_map[key]
+                counts[key] += 1
+        if wrap and w > 1:
+            key = (row[w - 1], row[0])
+            if key in neighbor_map:
+                px[0, y] = neighbor_map[key]
                 counts[key] += 1
 
     im.save(dst_path)

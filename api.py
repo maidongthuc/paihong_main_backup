@@ -67,6 +67,7 @@ from src.c9_create_el_xml import create_el_xml
 from src.c9_create_el_xml_2 import create_el_xml_2
 from src.d1_baobien_1001 import baobien_10_01, baobien_10_01_back
 from src.d2_baobien_1012 import baobien_10_12, baobien_10_12_back
+from src.d12_baobien_types import TYPE_RECIPES, baobien_by_type, type_name
 from pydantic import Field
 from src.nesting_p import LAYOUT_STRATEGIES, create_files_p_nesting
 from src.nesting_p.file_p_renderer import unsupported_code_chars
@@ -1780,6 +1781,106 @@ def edge_binding(req: EdgeBindingRequest):
             output_path=output_path,
             work_dir=f"output_6/tmp/{code}_EB_{t}{suffix}",
         )
+        files.append(os.path.abspath(output_path))
+
+    return api_response(
+        "success",
+        data={"files": files},
+        message="Edge binding successfully.",
+    )
+
+
+class EdgeBindingRequest2(BaseModel):
+    url_file: str                        # url anh (da rut gon con 3 mau)
+    code_product: str                    # product code -> dat ten file output
+    colors: EdgeBindingColors
+    # Nguoi dung tu nhap, nhieu kieu cach nhau boi ';' hoac ',':
+    #   "10-01" / "1001", "10-12" / "1012"  -> nhu edge_binding cu (co ho tro back)
+    #   ma 8 so (vd "1110-1101")            -> moi ma 1 cach tao rieng, xem TYPE_RECIPES
+    #                                          trong src/d12_baobien_types.py
+    #   bo trong                             -> chay 1001 va 1012
+    type: Optional[str] = Field(default=None,
+                                examples=["10-01; 10-12", "1010-0112", "1110-1101", "1010-0101"])
+    cos: Literal[1, 2] = Field(
+        ...,
+        description="[BAT BUOC] Cos cua image (so hang det tren 1 o): 1 hoac 2. "
+                    "Chi xu ly image cos 1; cos 2 -> bao loi, yeu cau chuyen image ve cos 1.",
+    )
+    back: bool = False                   # chi ap dung cho 10-01 / 10-12
+
+
+def _parse_edge_binding_types(raw: Optional[str]) -> list:
+    """'10-01; 1110-1101' -> ['1001', '11101101']. Bao loi neu co kieu khong ho tro."""
+    if not raw or not raw.strip():
+        return list(EDGE_BINDING_FUNCS)
+    types = []
+    for part in raw.replace(",", ";").split(";"):
+        t = part.replace("-", "").replace(" ", "")
+        if not t:
+            continue
+        if t not in EDGE_BINDING_FUNCS and t not in TYPE_RECIPES:
+            supported = ", ".join(["10-01", "10-12"] + [type_name(k) for k in TYPE_RECIPES])
+            raise ValueError(f"type '{part.strip()}' khong ho tro (dung: {supported})")
+        if t not in types:
+            types.append(t)
+    if not types:
+        return list(EDGE_BINDING_FUNCS)
+    return types
+
+
+@app.post("/api/v1/edge_binding_2", tags=["PIXEL"])
+@lock_by_product
+def edge_binding_2(req: EdgeBindingRequest2):
+    code = (req.code_product or "").strip()
+    print("=== edge_binding_2 ===")
+    print(f"Product code : {code}")
+    print(f"File URL     : {req.url_file}")
+    print(f"Type         : {req.type or 'all'}")
+    print(f"Cos          : {req.cos}")
+    print(f"Back         : {req.back}")
+
+    if not code:
+        return api_response("error", message="code_product is required.", http_code=400)
+    if req.cos != 1:
+        return api_response(
+            "error",
+            message=f"Image dang la cos {req.cos}. Vui long chuyen image ve cos 1 roi gui lai.",
+            http_code=400,
+        )
+    try:
+        types = _parse_edge_binding_types(req.type)
+    except ValueError as e:
+        return api_response("error", message=str(e), http_code=400)
+
+    rgbs = {role: tuple(getattr(req.colors, role).rgb) for role in ("T", "CD", "BG")}
+    for role, rgb in rgbs.items():
+        print(f"  {role:<2} : {rgb}")
+
+    try:
+        image_path = download_image(req.url_file, f"{code}_edge_binding")
+    except Exception as e:
+        return api_response("error", message=f"Download failed: {e}", http_code=400)
+
+    files = []
+    for t in types:
+        if t in TYPE_RECIPES:
+            name = type_name(t)
+            output_path = f"output_6/{code}_EB_{name}.png"
+            baobien_by_type(t, T_SRC=rgbs["T"], CD_SRC=rgbs["CD"], BACKGROUND_SRC=rgbs["BG"],
+                            image_path=image_path, output_path=output_path,
+                            work_dir=f"output_6/tmp/{code}_EB_{name}")
+        else:
+            funcs = EDGE_BINDING_BACK_FUNCS if req.back else EDGE_BINDING_FUNCS
+            suffix = "_back" if req.back else ""
+            output_path = f"output_6/{code}_EB_{t}{suffix}.png"
+            funcs[t](
+                T_SRC=rgbs["T"],
+                CD_SRC=rgbs["CD"],
+                BACKGROUND_SRC=rgbs["BG"],
+                image_path=image_path,
+                output_path=output_path,
+                work_dir=f"output_6/tmp/{code}_EB_{t}{suffix}",
+            )
         files.append(os.path.abspath(output_path))
 
     return api_response(

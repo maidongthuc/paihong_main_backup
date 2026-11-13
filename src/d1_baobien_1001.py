@@ -5,8 +5,11 @@ from src.d6_change_neighbor import recolor_by_left_neighbor, recolor_by_right_ne
 from src.d4_color import PALETTE
 
 def baobien_10_01(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
-                  output_path="output_4/result.png", work_dir="output_5"):
-    """Bao bien 10-01: buoc doi mau theo hang xom NHIN BEN PHAI."""
+                  output_path="output_4/result.png", work_dir="output_5", wrap=False):
+    """Bao bien 10-01: buoc doi mau theo hang xom NHIN BEN PHAI.
+
+    wrap=True: cot 0 lay cot cuoi lam hang xom ben trai (anh lap vong ngang).
+    """
     os.makedirs(work_dir, exist_ok=True)
     # PATTERN_MAP_1 = {
     #     T_SRC: [[2], [2]],
@@ -48,7 +51,7 @@ def baobien_10_01(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
         (PALETTE[10], PALETTE[18]): PALETTE[14],
     }
 
-    recolor_by_left_neighbor(f"{work_dir}/image_stretched_2.png", f"{work_dir}/image_neighbor.png", neighbor_map=NEIGHBOR_MAP)
+    recolor_by_left_neighbor(f"{work_dir}/image_stretched_2.png", f"{work_dir}/image_neighbor.png", neighbor_map=NEIGHBOR_MAP, wrap=wrap)
 
     PATTERN_MAP_3 = {
         PALETTE[3]: [[0], [1]],
@@ -80,9 +83,9 @@ def baobien_10_01_back(T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
     """Giong baobien_10_01 nhung buoc doi mau theo hang xom NHIN BEN TRAI."""
     os.makedirs(work_dir, exist_ok=True)
     PATTERN_MAP_1 = {
-        T_SRC: [[2], [2]],
-        CD_SRC: [[6], [6]],
-        BACKGROUND_SRC: [[18], [18]],
+        T_SRC: [[2]],
+        CD_SRC: [[6]],
+        BACKGROUND_SRC: [[18]],
     }
     remap_colors_upscale(image_path, f"{work_dir}/image_stretched.png", pattern_map=PATTERN_MAP_1)
     PATTERN_MAP_2 = {
