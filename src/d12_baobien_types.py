@@ -92,6 +92,22 @@ def type_name(code):
     return f"{code[:4]}-{code[4:]}"
 
 
+def merge_even_odd_cols(path_even, path_odd, path_out):
+    """Nguoc voi test/test_5.py split_even_odd_cols: ghep 2 anh rong W thanh 1 anh rong 2W.
+    Anh odd -> cot 1,3,5,... (0-based 0,2,4,...); anh even -> cot 2,4,6,... (0-based 1,3,5,...).
+    """
+    even = np.asarray(Image.open(path_even).convert("RGB"))
+    odd = np.asarray(Image.open(path_odd).convert("RGB"))
+    if even.shape != odd.shape:
+        raise ValueError(f"kich thuoc khac nhau: {even.shape} vs {odd.shape}")
+    h, w, c = odd.shape
+    out = np.empty((h, 2 * w, c), dtype=odd.dtype)
+    out[:, 0::2] = odd
+    out[:, 1::2] = even
+    Image.fromarray(out).save(path_out)
+    return path_out
+
+
 def baobien_by_type(code, T_SRC, CD_SRC, BACKGROUND_SRC, image_path,
                     output_path, work_dir, wrap=True):
     """Tao anh bao bien cho ma 8 so `code` (khong co dau '-') theo TYPE_RECIPES."""

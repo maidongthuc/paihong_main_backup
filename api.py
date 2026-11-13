@@ -67,7 +67,7 @@ from src.c9_create_el_xml import create_el_xml
 from src.c9_create_el_xml_2 import create_el_xml_2
 from src.d1_baobien_1001 import baobien_10_01, baobien_10_01_back
 from src.d2_baobien_1012 import baobien_10_12, baobien_10_12_back
-from src.d12_baobien_types import TYPE_RECIPES, baobien_by_type, type_name
+from src.d12_baobien_types import TYPE_RECIPES, baobien_by_type, merge_even_odd_cols, type_name
 from pydantic import Field
 from src.nesting_p import LAYOUT_STRATEGIES, create_files_p_nesting
 from src.nesting_p.file_p_renderer import unsupported_code_chars
@@ -1866,9 +1866,12 @@ def edge_binding_2(req: EdgeBindingRequest2):
         if t in TYPE_RECIPES:
             name = type_name(t)
             output_path = f"output_6/{code}_EB_{name}.png"
+            work_dir = f"output_6/tmp/{code}_EB_{name}"
+            single = f"{work_dir}/result_single.png"   # anh rong W (truoc khi ghep)
             baobien_by_type(t, T_SRC=rgbs["T"], CD_SRC=rgbs["CD"], BACKGROUND_SRC=rgbs["BG"],
-                            image_path=image_path, output_path=output_path,
-                            work_dir=f"output_6/tmp/{code}_EB_{name}")
+                            image_path=image_path, output_path=single, work_dir=work_dir)
+            # ma xxxx-xxxx: ghep cot chan/le (nguoc test_5) -> anh rong gap doi
+            merge_even_odd_cols(single, single, output_path)
         else:
             funcs = EDGE_BINDING_BACK_FUNCS if req.back else EDGE_BINDING_FUNCS
             suffix = "_back" if req.back else ""
