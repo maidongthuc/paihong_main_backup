@@ -17,6 +17,7 @@ from src.d7_baobien_eat import baobien_eat
 from src.d8_baobien_1010_0112 import interleave_rows
 from src.d10_baobien_eat_1001 import baobien_eat_1001
 from src.d11_baobien_eat_1001_b import baobien_eat_1001_b
+from src.d14_baobien_eat_1001_c import baobien_eat_1001_c
 
 
 # ---- cac cach tao 1 nhom hang (anh do/trang cung kich thuoc) ----
@@ -45,12 +46,18 @@ def _part_eat_1001_b(T, CD, BG, image_path, out, work_dir, wrap):
                        output_path=out, work_dir=work_dir, wrap=wrap)
 
 
+def _part_eat_1001_c(T, CD, BG, image_path, out, work_dir, wrap):
+    baobien_eat_1001_c(T_SRC=T, CD_SRC=CD, BACKGROUND_SRC=BG, image_path=image_path,
+                       output_path=out, work_dir=work_dir, wrap=wrap)
+
+
 IMAGE_PARTS = {
     "1001": _part_1001,              # src/d1_baobien_1001.py
     "1012": _part_1012,              # src/d2_baobien_1012.py
     "eat": _part_eat,                # src/d7_baobien_eat.py
     "eat_1001": _part_eat_1001,      # src/d10_baobien_eat_1001.py
     "eat_1001_b": _part_eat_1001_b,  # src/d11_baobien_eat_1001_b.py
+    "eat_1001_c": _part_eat_1001_c,  # src/d14_baobien_eat_1001_c.py
 }
 
 
@@ -82,8 +89,8 @@ TYPE_RECIPES = {
     "11101112": ("1012",       "stripes"),    # test_8
     "11101101": ("1001",       "red"),        # test_10 (baobien_10_01 + full red)
     "11100001": ("1001",       "red"),        # test_10 (mau X64012QB 1110-0001)
-    "10110111": ("red",        "eat_1001"),   # test_11
-    "10100101": ("eat_1001_b", "eat_1001"),   # test_12
+    "10110111": ("red",        "1001"),       # anh mau moi test/E48212QA EAT JC代碼1011-0111.png
+    "10100101": ("eat_1001_c", "1001"),       # anh mau moi test/E48212QA EAT JC代碼1010-0101.png
 }
 
 
