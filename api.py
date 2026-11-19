@@ -71,7 +71,7 @@ from src.d12_baobien_types import TYPE_RECIPES, baobien_by_type, merge_even_odd_
 from pydantic import Field
 from src.nesting_p import LAYOUT_STRATEGIES, create_files_p_nesting
 from src.nesting_p.file_p_renderer import unsupported_code_chars
-from src.a16_processing_point import paths_to_vlines
+from src.a16_processing_point import join_near_paths, paths_to_vlines
 
 app = FastAPI(title="SVG Processing API")
 
@@ -416,6 +416,8 @@ def remove_hidden_paths_endpoint(req: RemoveHiddenRequest):
 class GreenVlinesRequest(BaseModel):
     product_code: str
     url_svg: str
+    # 2 path xanh co diem dau/cuoi cach nhau <= join_tol (don vi SVG) -> noi thanh 1 path
+    join_tol: float = Field(default=1.0, ge=0)
 
 
 @app.post("/api/v1/green_to_vlines", tags=["SVG"])
@@ -436,13 +438,19 @@ def green_to_vlines_endpoint(req: GreenVlinesRequest):
     out_dir = "output_6"
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, f"{req.product_code}_green_vlines.svg")
+    joined_path = os.path.join(out_dir, f"{req.product_code}_green_joined.svg")
 
-    paths_to_vlines(file_path, out_path, color="#00ff00")
+    # Buoc 1: noi cac path xanh co dau/cuoi gan nhau (<= join_tol) thanh 1 path
+    joins = join_near_paths(file_path, joined_path, color="#00ff00", tol=req.join_tol)
+    # Buoc 2: moi path xanh -> 1 duong thang dung
+    paths_to_vlines(joined_path, out_path, color="#00ff00")
 
     return api_response(
         "success",
-        data={"path_svg": os.path.abspath(out_path)},
-        message="Green paths converted to vertical lines.",
+        data={"path_svg": os.path.abspath(out_path),
+              "joined_svg": os.path.abspath(joined_path),
+              "joins": joins},
+        message=f"Joined {joins} green path(s); green paths converted to vertical lines.",
     )
 
 

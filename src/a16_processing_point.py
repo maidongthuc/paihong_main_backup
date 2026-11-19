@@ -15,6 +15,124 @@ def path_bbox(d):
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def join_near_paths(svg_in, svg_out, color=None, tol=1.0):
+    """Noi cac path ho (dau/cuoi) gan nhau thanh 1 path.
+
+    Hai path duoc noi khi diem dau hoac diem cuoi cua path nay cach diem dau hoac
+    diem cuoi cua path kia <= `tol`. Path duoc dao chieu khi can, khe ho (neu co)
+    duoc noi bang 1 doan thang. Noi lien tiep thanh chuoi (A-B-C-...).
+    Path kin (Z hoac dau == cuoi) khong noi.
+
+    `color`: None = xet tat ca path; co mau (vd "#00ff00") = chi xet path co stroke mau do.
+    Path dau chuoi giu thuoc tinh (stroke, width, ...), cac path con lai bi xoa.
+    Tra ve so lan noi.
+    """
+    from svgpathtools import Line, Path, parse_path
+
+    ET.register_namespace("", SVG_NS)
+    tree = ET.parse(svg_in)
+    root = tree.getroot()
+    parent_map = {c: p for p in root.iter() for c in p}
+
+    want = _norm_color(color) if color is not None else None
+    els, geoms = [], []
+    for el in root.iter():
+        if el.tag.split("}")[-1] != "path" or not el.get("d"):
+            continue
+        if want is not None and _norm_color(_get_color(el, "stroke")) != want:
+            continue
+        try:
+            g = parse_path(el.get("d"))
+        except Exception:
+            continue
+        if len(g) == 0 or g.isclosed() or abs(g.start - g.end) <= 1e-9 or "z" in el.get("d").lower():
+            continue
+        els.append(el)
+        geoms.append(g)
+
+    n = len(els)
+    # endpoint k: path k // 2, k % 2 == 0 -> diem dau, 1 -> diem cuoi
+    pts = [p for g in geoms for p in (g.start, g.end)]
+
+    # Cac cap diem cuoi gan nhau, gan nhat truoc
+    cand = []
+    for i in range(2 * n):
+        for j in range(i + 1, 2 * n):
+            if i // 2 == j // 2:
+                continue
+            d = abs(pts[i] - pts[j])
+            if d <= tol:
+                cand.append((d, i, j))
+    cand.sort()
+
+    # Moi diem cuoi chi noi 1 lan, khong tao vong (union-find)
+    uf = list(range(n))
+
+    def find(a):
+        while uf[a] != a:
+            uf[a] = uf[uf[a]]
+            a = uf[a]
+        return a
+
+    link = {}
+    for _, i, j in cand:
+        if i in link or j in link:
+            continue
+        a, b = find(i // 2), find(j // 2)
+        if a == b:
+            continue
+        uf[a] = b
+        link[i] = j
+        link[j] = i
+
+    # Ghep tung chuoi: bat dau tu path co 1 dau tu do
+    used = [False] * n
+    joins = 0
+    for s in range(n):
+        if used[s]:
+            continue
+        # tim dau chuoi: di nguoc theo link tu diem dau cua s
+        start, end_k = s, 2 * s          # dang di ra tu diem dau cua s
+        seen = {s}
+        while end_k in link:
+            nk = link[end_k]
+            p = nk // 2
+            if p in seen:
+                break
+            seen.add(p)
+            start = p
+            end_k = nk ^ 1               # dau con lai cua p
+        # end_k la diem cuoi tu do cua path `start` -> chuoi bat dau tu do
+        first_k = end_k
+        chain = []                       # (path, dao chieu?)
+        k = first_k
+        while True:
+            p = k // 2
+            used[p] = True
+            chain.append((p, k % 2 == 1))   # bat dau tu diem cuoi -> dao chieu
+            out_k = k ^ 1
+            if out_k not in link:
+                break
+            k = link[out_k]
+        if len(chain) == 1:
+            continue
+
+        segs = []
+        for p, rev in chain:
+            g = geoms[p].reversed() if rev else geoms[p]
+            if segs and abs(segs[-1].end - g.start) > 1e-9:
+                segs.append(Line(segs[-1].end, g.start))
+            segs.extend(g)
+        head = els[chain[0][0]]
+        head.set("d", Path(*segs).d())
+        for p, _ in chain[1:]:
+            parent_map[els[p]].remove(els[p])
+        joins += len(chain) - 1
+
+    tree.write(svg_out, encoding="utf-8", xml_declaration=True)
+    return joins
+
+
 def paths_to_vlines(svg_in, svg_out, color=None):
     """Thay moi path bang 1 duong thang doc tai tam bbox, cao bang chieu cao bbox.
 

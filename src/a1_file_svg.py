@@ -197,6 +197,7 @@ def convert_to_svg(input_path, output_name):
     """Route to the right converter based on the file extension."""
     ext = os.path.splitext(input_path)[1].lower()
     if ext == ".dxf":
-        return convert_dxf(input_path, f"{output_name}.svg")
+        # convert_dxf tra ve 1 Path -> doi thanh list[str] giong pdf_to_svg
+        return [str(convert_dxf(input_path, f"{output_name}.svg"))]
     else:
         return pdf_to_svg(input_path, output_name)
