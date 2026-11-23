@@ -27,6 +27,48 @@ STAGGER_REFINE = 3
 Masks = Dict[Tuple[int, bool], np.ndarray]
 
 
+def _ceil_to(value, residue, modulus):
+    """Smallest v >= value with v ≡ residue (mod modulus); works on numpy arrays too."""
+    return value + (residue - value) % modulus
+
+
+class Align:
+    """
+    Keeps the marker of every piece (anchors[(piece_index, rotated)] = (x, y) inside its spacing
+    mask) on the background dot grid: all markers congruent modulo (grid_x, grid_y).
+    Distances are only ever rounded up, so the spacing never gets smaller than asked for.
+    The default (grid 1 x 1) changes nothing.
+    """
+
+    def __init__(self, anchors: Optional[Dict[Tuple[int, bool], Tuple[int, int]]] = None, grid=(1, 1)):
+        self.anchors = anchors or {}
+        self.gx, self.gy = (int(grid[0]), int(grid[1])) if anchors else (1, 1)
+
+    @property
+    def active(self) -> bool:
+        return self.gx > 1 or self.gy > 1
+
+    def ax(self, key) -> int:
+        return self.anchors.get(key, (0, 0))[0]
+
+    def ay(self, key) -> int:
+        return self.anchors.get(key, (0, 0))[1]
+
+    def dx(self, value, a, b):
+        """Smallest x step >= value from piece a to piece b that keeps both markers on the grid."""
+        return _ceil_to(value, self.ax(a) - self.ax(b), self.gx)
+
+    def dy(self, value, a, b):
+        """Smallest y step >= value from piece a to piece b that keeps both markers on the grid."""
+        return _ceil_to(value, self.ay(a) - self.ay(b), self.gy)
+
+    def period_x(self, value):
+        return _ceil_to(value, 0, self.gx)
+
+    def period_y(self, value):
+        return _ceil_to(value, 0, self.gy)
+
+
 def _planes(mask: np.ndarray) -> List[np.ndarray]:
     return [(mask & bit) > 0 for bit in CHANNELS]
 
@@ -100,13 +142,18 @@ class RasterNestingService:
         canvas_width_cells: int = 1032,
         canvas_height_cells: int = 2000,
         margin_cells: int = 20,
-        max_sets: int = None
+        max_sets: int = None,
+        align: Optional["Align"] = None,
     ) -> Tuple[np.ndarray, List[Dict]]:
         """
         Packs pieces in strict sets ("freeform"). Each piece is given as (upright, rotated) spacing
         masks. Sorts by area (largest first) and tries the rotated mask when the upright one fails.
         Uses an atomic commit/rollback mechanism.
+        align: only positions that put the piece marker on the dot grid of the first placed piece.
         """
+        align = align or Align()
+        gx, gy = align.gx, align.gy
+        ref = None  # marker of the first placed piece
         usable_width = canvas_width_cells - (2 * margin_cells)
         canvas = np.zeros((canvas_height_cells, canvas_width_cells), dtype=np.uint8)
         placements = []
@@ -140,8 +187,14 @@ class RasterNestingService:
                     if pw > usable_width:
                         continue # Skip orientation if it exceeds canvas width
 
+                    ax, ay = align.ax((original_idx, is_rotated)), align.ay((original_idx, is_rotated))
+                    x_first = margin_cells if ref is None else _ceil_to(margin_cells, ref[0] - ax, gx)
+                    x_step = 1 if ref is None else gx
+
                     for y in range(canvas_height_cells):
-                        for x in range(margin_cells, canvas_width_cells - margin_cells - pw + 1):
+                        if ref is not None and (y + ay - ref[1]) % gy:
+                            continue
+                        for x in range(x_first, canvas_width_cells - margin_cells - pw + 1, x_step):
 
                             # Case 1: Fits entirely within the Y boundary
                             if y + ph <= canvas_height_cells:
@@ -190,6 +243,12 @@ class RasterNestingService:
                     if placed_current_piece:
                         break # Break orientation loop if successfully placed
 
+                if placed_current_piece and ref is None:
+                    # The first placed piece fixes the dot grid for every next piece
+                    first = placements[-1]
+                    key = (first["piece_index"], first["is_rotated"])
+                    ref = (first["x"] + align.ax(key), first["y"] + align.ay(key))
+
                 # If both orientations failed, the whole set fails
                 if not placed_current_piece:
                     set_placed_successfully = False
@@ -203,6 +262,8 @@ class RasterNestingService:
                 # Rollback: Restore from backup and terminate packing
                 canvas = canvas_backup
                 placements = placements_backup
+                if not placements:
+                    ref = None
                 break
 
         return canvas, placements
@@ -226,19 +287,29 @@ class RasterNestingService:
     # ------------------------------------------------------------------ column lattices
 
     @staticmethod
-    def _stack_column(top_mask: np.ndarray, bottom_mask: np.ndarray) -> Tuple[np.ndarray, int, int, int, int]:
+    def _stack_column(
+        top_mask: np.ndarray,
+        bottom_mask: np.ndarray,
+        align: Optional[Align] = None,
+        top_key=None,
+        bottom_key=None,
+    ) -> Tuple[np.ndarray, int, int, int, int]:
         """
         Builds one column block: top_mask on top, bottom_mask pushed down until they no longer overlap.
         Both masks are horizontally centered on the wider one.
+        align: the bottom piece moves right / down (never closer) until both markers sit on the dot grid.
         Returns: (column_canvas, x_top, y_top, x_bottom, y_bottom)
         """
+        align = align or Align()
         w_max = max(top_mask.shape[1], bottom_mask.shape[1])
         x_top = (w_max - top_mask.shape[1]) // 2
         x_bottom = (w_max - bottom_mask.shape[1]) // 2
+        x_bottom = x_top + int(align.dx(x_bottom - x_top, top_key, bottom_key))
+        w_max = max(x_top + top_mask.shape[1], x_bottom + bottom_mask.shape[1])
 
-        y_bottom = 0
+        y_bottom = int(align.dy(0, top_key, bottom_key))
         while RasterNestingService._check_overlap(top_mask, bottom_mask, x_bottom - x_top, y_bottom):
-            y_bottom += 1
+            y_bottom += align.gy
 
         height = max(top_mask.shape[0], y_bottom + bottom_mask.shape[0])
         column = np.zeros((height, w_max), dtype=np.uint8)
@@ -272,18 +343,22 @@ class RasterNestingService:
         return valid
 
     @staticmethod
-    def _min_common_period(valid_tables: List[np.ndarray], extra_rows: int = 0) -> int:
+    def _min_common_period(valid_tables: List[np.ndarray], extra_rows: int = 0, multiple: int = 1) -> int:
         """
         Smallest Y period for which every column tiles vertically without overlap.
         extra_rows lengthens the tightest period, e.g. to leave room for the separator line.
+        multiple: the period is a multiple of it (the dot grid repeats across the cut line).
         """
+        def ok(period):
+            return period % multiple == 0 and all(period >= len(v) - 1 or v[period] for v in valid_tables)
+
         period = 1
-        while not all(period >= len(v) - 1 or v[period] for v in valid_tables):
+        while not ok(period):
             period += 1
         if extra_rows <= 0:
             return period
         period += extra_rows
-        while not all(period >= len(v) - 1 or v[period] for v in valid_tables):
+        while not ok(period):
             period += 1
         return period
 
@@ -322,26 +397,34 @@ class RasterNestingService:
     def _build_column_types(
         masks: Masks,
         combos: List[Tuple[Tuple[int, bool], Tuple[int, bool]]],
-        repeats: int = 1
+        repeats: int = 1,
+        align: Optional[Align] = None,
     ) -> List[Dict]:
         """
         Builds one column per combo ((top_index, top_rotated), (bottom_index, bottom_rotated)).
         Every column holds one L and one R, so any number of columns keeps the pairs complete.
         repeats > 1 stacks the pair that many times at its tightest pitch ("xếp 4 hàng" for repeats=2),
         which lengthens the cycle for small pieces.
+        "ref" is the marker of the top piece inside the column (aligns columns on the dot grid).
         """
+        align = align or Align()
         types = []
-        for (top_idx, top_rot), (bottom_idx, bottom_rot) in combos:
-            top = masks[(top_idx, top_rot)]
-            bottom = masks[(bottom_idx, bottom_rot)]
-            canvas, x_top, y_top, x_bottom, y_bottom = RasterNestingService._stack_column(top, bottom)
+        for top_key, bottom_key in combos:
+            (top_idx, top_rot), (bottom_idx, bottom_rot) = top_key, bottom_key
+            top = masks[top_key]
+            bottom = masks[bottom_key]
+            canvas, x_top, y_top, x_bottom, y_bottom = RasterNestingService._stack_column(
+                top, bottom, align, top_key, bottom_key)
             pieces = [
                 (top_idx, top, x_top, y_top, top_rot),
                 (bottom_idx, bottom, x_bottom, y_bottom, bottom_rot),
             ]
             valid_periods = RasterNestingService._valid_periods(canvas)
             if repeats > 1:
-                pitch = int(np.argmax(valid_periods[1:])) + 1
+                # Tightest pitch that keeps the stacked pairs on the dot grid (any pitch >= height is valid)
+                steps = np.arange(len(valid_periods))
+                good = valid_periods & (steps % align.gy == 0) & (steps > 0)
+                pitch = int(np.argmax(good)) if good.any() else int(align.period_y(canvas.shape[0]))
                 stacked = np.zeros(((repeats - 1) * pitch + canvas.shape[0], canvas.shape[1]), dtype=np.uint8)
                 for i in range(repeats):
                     stacked[i * pitch:i * pitch + canvas.shape[0]] |= canvas
@@ -353,6 +436,7 @@ class RasterNestingService:
                 "width": canvas.shape[1],
                 "valid_periods": valid_periods,
                 "pieces": pieces,
+                "ref": (x_top + align.ax(top_key), y_top + align.ay(top_key)),
             })
         return types
 
@@ -362,14 +446,17 @@ class RasterNestingService:
         patterns: List[Tuple[int, ...]],
         available_w: int,
         allow_stagger: bool,
-        extra_rows: int = 0
+        extra_rows: int = 0,
+        align: Optional[Align] = None,
     ):
         """
         Searches column lattices: a pattern of 1 or 2 column types repeated across the width,
         each next column shifted down by dy (alternating +dy/-dy for 2 types).
+        align: only shifts dy that keep the markers on the dot grid, steps dx rounded up to it.
         Score = columns per period row (pairs per unit of fabric length), then the shorter period,
         then the narrower layout. Returns (columns [(x, y, type_index)], period, used_width) or None.
         """
+        align = align or Align()
         best = None
         best_score = None
         dx_cache = {}
@@ -378,8 +465,9 @@ class RasterNestingService:
             if any(types[t]["width"] > available_w for t in pattern):
                 continue
             period = RasterNestingService._min_common_period(
-                [types[t]["valid_periods"] for t in pattern], extra_rows
+                [types[t]["valid_periods"] for t in pattern], extra_rows, align.gy
             )
+            ref_x0 = types[pattern[0]]["ref"][0]
             profiles = {t: RasterNestingService._periodic_profiles(types[t]["canvas"], period) for t in set(pattern)}
 
             def dx_of(a, b, dy):
@@ -390,6 +478,10 @@ class RasterNestingService:
 
             k = len(pattern)
             for dy in (range(period) if allow_stagger else [0]):
+                # The next column's marker must land on the dot grid too
+                ref_y_step = 0 if k == 1 else types[pattern[1]]["ref"][1] - types[pattern[0]]["ref"][1]
+                if (dy + ref_y_step) % align.gy:
+                    continue
                 step_dy = [dy] if k == 1 else [dy, -dy]
                 cols = [(0, 0, pattern[0])]
                 used_w = types[pattern[0]]["width"]
@@ -403,6 +495,7 @@ class RasterNestingService:
                     for x_q, y_q, t_q in cols[:-1]:
                         if x - x_q < types[t_q]["width"]:
                             x = max(x, x_q + dx_of(t_q, t, y - y_q))
+                    x = int(_ceil_to(x, ref_x0 - types[t]["ref"][0], align.gx))
                     if x + types[t]["width"] > available_w:
                         break
                     cols.append((x, y, t))
@@ -424,6 +517,7 @@ class RasterNestingService:
         available_w: int,
         extra_rows: int,
         min_period: int,
+        align: Optional[Align] = None,
     ) -> Optional[Dict]:
         """
         Best column lattice ("xếp theo cột": each column an R/L pair). When the cycle is shorter than
@@ -432,8 +526,8 @@ class RasterNestingService:
         """
         repeats = 1
         while True:
-            types = RasterNestingService._build_column_types(masks, combos, repeats)
-            best = RasterNestingService._best_lattice(types, patterns, available_w, allow_stagger, extra_rows)
+            types = RasterNestingService._build_column_types(masks, combos, repeats, align)
+            best = RasterNestingService._best_lattice(types, patterns, available_w, allow_stagger, extra_rows, align)
             if best is None:
                 return None
             cols, period, used_w = best
@@ -467,6 +561,7 @@ class RasterNestingService:
         extra_rows: int,
         min_period: int,
         level_offsets: Dict[int, int],
+        align: Optional[Align] = None,
     ) -> Optional[Dict]:
         """
         "Xếp theo hàng trước": a row of R pieces packed as tight as the spacing allows, the row of
@@ -476,24 +571,32 @@ class RasterNestingService:
           rows level: the shoes of rotated pieces line up with the upright ones (level_offsets).
         - default_2: like default_3, with rotated pieces staggered vertically by the best amount.
         The L row may shift sideways when that packs tighter; it never swaps upright for rotated.
+        align: every step (in the row, L row shift and drop, row pitch, cycle) is rounded up so the
+        markers of all pieces sit on the dot grid.
         Returns {"placements" (x from 0), "period", "used_w", "detail"} or None.
         """
+        align = align or Align()
         alternate = mode != "default_1"
         prof = {key: _row_profiles(m) for key, m in masks.items()}
         height = max(m.shape[0] for m in masks.values())
+        # The extra rows close the cycle, so they keep the dot grid too
+        extra_rows = int(align.period_y(extra_rows))
 
         def evaluate(stagger: Dict[int, int]) -> Optional[Dict]:
             rows = {}
+            stagger = dict(stagger)
             for idx in (R_INDEX, L_INDEX):
                 up, down = (idx, False), (idx, True)
                 if alternate:
-                    s = stagger[idx]
-                    a = _dx_pair(prof[up], prof[down], s)
+                    s = stagger[idx] = int(align.dy(stagger[idx], up, down))
+                    a = int(align.dx(_dx_pair(prof[up], prof[down], s), up, down))
                     b = _dx_pair(prof[down], prof[up], -s)
                     same = max(_dx_pair(prof[up], prof[up], 0), _dx_pair(prof[down], prof[down], 0))
-                    rows[idx] = {"keys": [up, down], "ys": [max(0, -s), max(0, s)], "a": a, "period": max(a + b, same)}
+                    rows[idx] = {"keys": [up, down], "ys": [max(0, -s), max(0, s)], "a": a,
+                                 "period": int(align.period_x(max(a + b, same)))}
                 else:
-                    rows[idx] = {"keys": [up], "ys": [0], "a": 0, "period": _dx_pair(prof[up], prof[up], 0)}
+                    rows[idx] = {"keys": [up], "ys": [0], "a": 0,
+                                 "period": int(align.period_x(_dx_pair(prof[up], prof[up], 0)))}
             period_x = max(rows[R_INDEX]["period"], rows[L_INDEX]["period"])
             if period_x <= 0:
                 return None
@@ -512,7 +615,17 @@ class RasterNestingService:
                 shifts = np.arange(-limit, limit + 1)
             else:
                 shifts = np.arange(-(period_x // 2), period_x - period_x // 2)
+            # Sideways shift of the L row: its upright marker on the same dot column as the R row's
+            r_up, l_up = (R_INDEX, False), (L_INDEX, False)
+            on_grid = (shifts + align.ax(l_up) - align.ax(r_up)) % align.gx == 0
+            if len(shifts) and not on_grid.any():
+                shifts = np.arange(shifts[0] - align.gx + 1, shifts[-1] + align.gx)
+                on_grid = (shifts + align.ax(l_up) - align.ax(r_up)) % align.gx == 0
+            shifts = shifts[on_grid]
             down = _dy_table(rows[R_INDEX]["strip"], rows[L_INDEX]["strip"], shifts % period_x)
+            # Drop of the L row (never closer): its upright marker on the same dot row as the R row's
+            down = _ceil_to(down, rows[R_INDEX]["ys"][0] + align.ay(r_up)
+                            - rows[L_INDEX]["ys"][0] - align.ay(l_up), align.gy)
             up = _dy_table(rows[L_INDEX]["strip"], rows[R_INDEX]["strip"], (-shifts) % period_x)
             self_r = int(_dy_table(rows[R_INDEX]["strip"], rows[R_INDEX]["strip"], np.array([0]))[0])
             self_l = int(_dy_table(rows[L_INDEX]["strip"], rows[L_INDEX]["strip"], np.array([0]))[0])
@@ -536,7 +649,8 @@ class RasterNestingService:
             counts = fits.sum(axis=1)
             used_at = np.where(counts > 0, used[np.arange(len(shifts)), np.maximum(counts - 1, 0)], 0)
 
-            base = np.maximum(down + up, max(self_r, self_l))
+            # Row pitch (R row to the next R row) a multiple of the dot grid
+            base = _ceil_to(np.maximum(down + up, max(self_r, self_l)), 0, align.gy)
             ok = (counts > 0) & (base > 0)
             if not ok.any():
                 return None
@@ -622,6 +736,7 @@ class RasterNestingService:
         extra_rows: int = 0,
         min_period: int = 0,
         level_offsets: Optional[Dict[int, int]] = None,
+        align: Optional[Align] = None,
     ) -> Tuple[None, List[Dict], int, Dict]:
         """
         Packs the L/R pair into a periodic roll. masks: {(piece_index, rotated): spacing mask},
@@ -633,6 +748,7 @@ class RasterNestingService:
         - optimal: every row layout and every column lattice (any R/L order, any orientation), densest.
         The cycle includes extra_rows (room for the separator line) and is at least min_period long
         (the code strip): short cycles stack more rows of pairs.
+        align: keeps the marker of every piece on the background dot grid (steps only grow).
         Returns: (None, placements, cycle_height, detail); placements are empty when nothing fits.
         """
         available_w = canvas_width_cells - 2 * margin_cells
@@ -644,10 +760,10 @@ class RasterNestingService:
             modes = ["default_1", "default_3", "default_2"] if strategy == "optimal" else [strategy]
             for mode in modes:
                 candidates.append(RasterNestingService._row_first(
-                    masks, mode, available_w, extra_rows, min_period, level_offsets))
+                    masks, mode, available_w, extra_rows, min_period, level_offsets, align))
         if strategy == "default_2":
             candidates.append(RasterNestingService._column_lattice(
-                masks, up_down, [(0, 1)], True, available_w, extra_rows, min_period))
+                masks, up_down, [(0, 1)], True, available_w, extra_rows, min_period, align))
         elif strategy == "optimal":
             combos = [
                 ((top, top_rot), (bottom, bottom_rot))
@@ -658,7 +774,7 @@ class RasterNestingService:
             n = len(combos)
             patterns = [(a,) for a in range(n)] + [(a, b) for a in range(n) for b in range(n) if a != b]
             candidates.append(RasterNestingService._column_lattice(
-                masks, combos, patterns, True, available_w, extra_rows, min_period))
+                masks, combos, patterns, True, available_w, extra_rows, min_period, align))
         elif strategy not in ("default_1", "default_3", "default_2"):
             return None, [], 0, {}
 

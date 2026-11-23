@@ -105,16 +105,21 @@ def render_file_p(
     separator: Optional[Dict],
     background_hex: str = DEFAULT_BACKGROUND,
     code_strip: Optional[Dict] = None,
+    background_pattern: Optional[Dict] = None,
 ) -> Tuple[np.ndarray, List[str]]:
     """
     pieces: (rgb, mask, x, y) already rotated, y inside the cycle; rows past the bottom wrap to the top.
     separator: the router's separator_line dict (y, height, segments) or None.
     code_strip: {product_code, box_count, colorway, panel_number, double_bed, inset_cells} or None.
+    background_pattern: {origin_x, origin_y, period_x, period_y, color_hex} or None. Every background
+        cell at origin + (k * period_x, m * period_y) is painted color_hex; the rest stays background.
     Returns (rgb image (height, width, 3), warnings).
     """
     warnings: List[str] = []
     image = np.empty((height, width, 3), dtype=np.uint8)
     image[:] = hex_to_rgb(background_hex)
+    # Cells drawn over the background (pieces, separator line, code strips)
+    covered = np.zeros((height, width), dtype=bool)
 
     for rgb, mask, x, y in pieces:
         rows = (y + np.arange(mask.shape[0])) % height
@@ -123,6 +128,7 @@ def render_file_p(
         visible = mask[:, :x_end - x]
         target[visible] = rgb[:, :x_end - x][visible]
         image[rows, x:x_end] = target
+        covered[rows, x:x_end] |= visible
 
     if separator:
         red, white = hex_to_rgb(SEPARATOR_RED), hex_to_rgb(SEPARATOR_WHITE)
@@ -130,6 +136,7 @@ def render_file_p(
         for segment in separator["segments"]:
             x0, x1 = segment["x_start"], segment["x_end"] + 1
             image[y0:y0 + band, x0:x1] = red
+            covered[y0:y0 + band, x0:x1] = True
             if band > 2:
                 # Red / white from the segment start: the first and last columns are red
                 holes = np.arange(x1 - x0) % 2 == 1
@@ -160,5 +167,18 @@ def render_file_p(
             if np.any(np.any(under != hex_to_rgb(background_hex), axis=2) & mask[:h]):
                 warnings.append(f"The code strip at x={x} covers part of a piece or of the separator line.")
             region[mask[:h]] = rgb[:h][mask[:h]]
+            covered[:h, x:x + STRIP_WIDTH] |= mask[:h]
+
+    if background_pattern:
+        px, py = background_pattern["period_x"], background_pattern["period_y"]
+        if height % py:
+            warnings.append(
+                f"The cycle height ({height}) is not a multiple of the background pattern period "
+                f"({py}): the pattern does not line up across the cut line of the cycle."
+            )
+        cols = (np.arange(width) - background_pattern["origin_x"]) % px == 0
+        rows = (np.arange(height) - background_pattern["origin_y"]) % py == 0
+        dots = rows[:, None] & cols[None, :] & ~covered
+        image[dots] = hex_to_rgb(background_pattern["color_hex"])
 
     return image, warnings

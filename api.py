@@ -1185,6 +1185,23 @@ class CreateFilePV2Request(BaseModel):
         description="[OPTIONAL - mac dinh: 3] So kho chia trong 3096 o: chieu rong file P = 3096 / count "
                     "(3 -> 1032, 2 -> 1548, 1 -> 3096, khac -> 3096 // count). Mac dinh: 3",
     )
+    background_pattern: bool = Field(
+        default=True,
+        description="[OPTIONAL - mac dinh: true] Bat / tat luoi cham cam tren nen. "
+                    "true: to cham cam theo chu ky pattern_x x pattern_y va gian cac chiec giay de diem danh dau trung cham cam. "
+                    "false: nhu cu (nen tron, xep sat theo spacing, bo qua pattern_x / pattern_y). Mac dinh: true",
+    )
+    pattern_x: int = Field(
+        default=2, ge=1,
+        description="[OPTIONAL - mac dinh: 2] Chu ky X cua cham cam tren nen (so o theo hang ngang). "
+                    "Goc la diem danh dau cua chiec giay dau tien (cot ngoai cung, hang duoi cung); "
+                    "cac chiec sau duoc gian ra (khong bao gio gan hon spacing) de diem danh dau trung cham cam. Mac dinh: 2",
+    )
+    pattern_y: int = Field(
+        default=3, ge=1,
+        description="[OPTIONAL - mac dinh: 3] Chu ky Y cua cham cam tren nen (so o theo cot doc). "
+                    "Chieu cao file P luon la boi so cua pattern_y. Mac dinh: 3",
+    )
 
 # Tong so o (kim) cua may, chia thanh `count` kho: 3 x 1032
 FILE_P_TOTAL_WIDTH_CELLS = 3096
@@ -1206,7 +1223,9 @@ CREATE_FILE_P_V2_EXAMPLES = {
             "OPTIONAL (mac dinh): layout_strategies = [default_1, default_2, default_3], "
             "type_machine = S, wales_per_inch = 25, margin_inches = 2, spacing_cells = 8, panel_number = 1,"
             "spacing_x_cells / spacing_y_cells = spacing_cells (khoang cach ngang / doc),"
-            "count = 3 (chieu rong 3096 / count)."
+            "count = 3 (chieu rong 3096 / count), "
+            "background_pattern = true (bat luoi cham cam), "
+            "pattern_x = 2, pattern_y = 3 (chu ky cham cam tren nen)."
         ),
         "value": {
             "product_code": "C95312QB",
@@ -1221,6 +1240,9 @@ CREATE_FILE_P_V2_EXAMPLES = {
             "spacing_y_cells": 8,
             "panel_number": 1,
             "count": 3,
+            "background_pattern": True,
+            "pattern_x": 2,
+            "pattern_y": 3,
         },
     },
 }
@@ -1274,6 +1296,8 @@ def create_file_p_v2(req: CreateFilePV2Request = Body(openapi_examples=CREATE_FI
             spacing_x_cells=req.spacing_x_cells,
             spacing_y_cells=req.spacing_y_cells,
             canvas_width_cells=FILE_P_TOTAL_WIDTH_CELLS // req.count,
+            background_pattern_enabled=req.background_pattern,
+            background_pattern_period=(req.pattern_x, req.pattern_y),
         )
     except ValueError as e:
         return api_response("error", message=str(e), http_code=422)

@@ -15,8 +15,8 @@ from PIL import Image
 
 from .file_p_renderer import STRIP_WIDTH, render_file_p, strip_height, unsupported_code_chars
 from .foot_glyphs import COLORWAYS
-from .nesting_service import RasterNestingService
-from .raster_ops import SHOE_BORDER_COLOR, load_piece, spacing_mask, spacing_pad, swap_colours
+from .nesting_service import Align, RasterNestingService
+from .raster_ops import SHOE_BORDER_COLOR, hex_to_rgb, load_piece, spacing_mask, spacing_pad, swap_colours
 
 LAYOUT_STRATEGIES = ("optimal", "default_1", "default_2", "default_3", "freeform")
 # File P rule: when one more shoe fits with a margin of only 1.7 to 1.9 inch, ask the team lead
@@ -38,6 +38,16 @@ DEFAULT_OPTIONS = {
     # Colours exchanged on a rotated piece: the hole details (ô màu lỗ khoét), màu 4 <-> màu 8
     "rotated_color_swaps": (("#00FF00", "#0000FF"),),
     "background_hex": "#91D2E2",     # background of file P
+    # Orange dot grid on/off: False keeps the old file P (plain background, pieces not aligned)
+    "background_pattern_enabled": True,
+    # Background dots: origin is the marker of the first shoe (outermost column, lowest row),
+    # one dot every period_x columns and period_y rows (2 x 3: [0,0] / [0,0] / [1,0])
+    "background_pattern_period": (2, 3),
+    "background_pattern_hex": "#EAA130",  # orange dots
+    # Space the pieces out (never closer than the spacing) so every marker sits on a dot
+    "align_markers_to_pattern": True,
+    # Colour painted on the marker pixel of every shoe; None keeps the shoe's own colour
+    "piece_marker_hex": None,
     "separator_line": True,
     "separator_rows": 4,
     "separator_extra_rows": 4,
@@ -144,25 +154,43 @@ def _code_strip_settings(product_code: Optional[str], opts: Dict) -> Optional[Di
     }
 
 
+def _marker_of(core: np.ndarray) -> Tuple[int, int]:
+    """(x, y) of the marker of an upright piece: outermost shoe column, lowest row in it."""
+    x = int(np.flatnonzero(core.any(axis=0))[0])
+    y = int(np.flatnonzero(core[:, x])[-1])
+    return x, y
+
+
 def _spacing_masks(loaded: Dict, opts: Dict):
     """
-    Spacing masks of each piece upright and rotated, and how many rows a rotated piece moves down
+    Spacing masks of each piece upright and rotated, how many rows a rotated piece moves down
     so its shoe lines up with the upright one (rows stay level on the shoe border, as in
-    "viền giày của chiếc ngược đặt xuống dưới cùng", even when a cross sticks out).
+    "viền giày của chiếc ngược đặt xuống dưới cùng", even when a cross sticks out), and the
+    Align that keeps every marker on the background dot grid (anchor = marker inside the mask).
     """
-    masks, level = {}, {}
+    masks, level, anchors = {}, {}, {}
+    pad = _pad(opts)
     for idx, piece in enumerate(loaded["pieces"]):
+        h, w = piece["core"].shape
+        mx, my = _marker_of(piece["core"])
         for rotated in (False, True):
             masks[(idx, rotated)] = spacing_mask(
                 piece["core"], piece["extras"], opts["spacing_x_cells"], opts["extras_spacing_cells"], rotated,
                 opts["spacing_y_cells"],
             )
+            # A rotated piece is the marked upright piece turned 180 degrees
+            ax, ay = (w - 1 - mx, h - 1 - my) if rotated else (mx, my)
+            anchors[(idx, rotated)] = (ax + pad, ay + pad)
         rows = np.flatnonzero(piece["core"].any(axis=1))
         level[idx] = int(rows[0] - (piece["core"].shape[0] - 1 - rows[-1]))
-    return masks, level
+    use_grid = opts["background_pattern_enabled"] and opts["align_markers_to_pattern"]
+    grid = opts["background_pattern_period"] if use_grid else None
+    align = Align(anchors, grid) if grid else Align()
+    return masks, level, align
 
 
-def _place(masks, level, strategy: str, opts: Dict, margin_inches: float, min_period: int, extra_rows: int):
+def _place(masks, level, strategy: str, opts: Dict, margin_inches: float, min_period: int, extra_rows: int,
+           align: Optional[Align] = None):
     """Placements of the spacing masks for one strategy and margin. Returns (placements, period, detail)."""
     pad = _pad(opts)
     canvas_width = opts["canvas_width_cells"]
@@ -171,7 +199,7 @@ def _place(masks, level, strategy: str, opts: Dict, margin_inches: float, min_pe
 
     if strategy != "freeform":
         _, placements, period, detail = RasterNestingService.pack_matrices_default(
-            masks, canvas_width, effective_margin, strategy, extra_rows, min_period, level
+            masks, canvas_width, effective_margin, strategy, extra_rows, min_period, level, align
         )
         return placements, period, detail
 
@@ -179,13 +207,17 @@ def _place(masks, level, strategy: str, opts: Dict, margin_inches: float, min_pe
     period = opts["canvas_height_cells"]
     if period is None:
         _, first_set = RasterNestingService.pack_matrices_periodic_strict(
-            pieces, canvas_width, 20000, effective_margin, max_sets=1
+            pieces, canvas_width, 20000, effective_margin, max_sets=1, align=align
         )
         if not first_set:
             return [], 0, {}
         period = max(p["y"] + p["height"] for p in first_set) + extra_rows
     period = max(period, min_period)
-    _, placements = RasterNestingService.pack_matrices_periodic_strict(pieces, canvas_width, period, effective_margin)
+    if align is not None:
+        # The cycle repeats the dot grid across its cut line
+        period = int(align.period_y(period))
+    _, placements = RasterNestingService.pack_matrices_periodic_strict(
+        pieces, canvas_width, period, effective_margin, align=align)
     if placements:
         # Split the leftover width evenly so both fabric edges get the same margin
         min_x = min(p["x"] for p in placements)
@@ -226,6 +258,19 @@ def _min_gaps(placed: List[Tuple[np.ndarray, int, int]], period: int, width: int
     return {"rows": smallest(label[period:2 * period]), "columns": smallest(label.T)}
 
 
+def _mark_piece(core: np.ndarray, rgb: np.ndarray, marker_hex: Optional[str]) -> Tuple[np.ndarray, Tuple[int, int]]:
+    """
+    Marker of an upright piece (L or R): its outermost column (smallest x) and, in that column,
+    the lowest row (largest y). Painted marker_hex when given, otherwise the pixel keeps its colour.
+    Rotated pieces are rotated from this copy. Returns (rgb, (x, y) of the marker).
+    """
+    x, y = _marker_of(core)
+    if marker_hex:
+        rgb = rgb.copy()
+        rgb[y, x] = hex_to_rgb(marker_hex)
+    return rgb, (x, y)
+
+
 def layout(loaded: Dict, strategy: str, product_code: Optional[str], opts: Dict):
     """
     Nests the loaded pieces with one strategy.
@@ -241,8 +286,9 @@ def layout(loaded: Dict, strategy: str, product_code: Optional[str], opts: Dict)
     extra_rows = opts["separator_extra_rows"] if opts["separator_line"] else 0
     pad = _pad(opts)
 
-    masks, level = _spacing_masks(loaded, opts)
-    placements, period, detail = _place(masks, level, strategy, opts, opts["margin_inches"], min_period, extra_rows)
+    masks, level, align = _spacing_masks(loaded, opts)
+    placements, period, detail = _place(masks, level, strategy, opts, opts["margin_inches"], min_period, extra_rows,
+                                        align)
     if not placements:
         raise ValueError("Cannot fit a pair of shoes into the canvas width.")
     problems = RasterNestingService.validate_periodic(masks, placements, period, canvas_width)
@@ -254,11 +300,14 @@ def layout(loaded: Dict, strategy: str, product_code: Optional[str], opts: Dict)
     for p in placements:
         piece = loaded["pieces"][p["piece_index"]]
         core, every = piece["core"], piece["core"] | piece["extras"]
-        rgb = piece["rgb"]
+        # Marker on the upright piece; a rotated piece is the upright piece turned 180°
+        rgb, (mx, my) = _mark_piece(core, piece["rgb"], opts["piece_marker_hex"])
         if p["is_rotated"]:
             core, every, rgb = np.rot90(core, 2), np.rot90(every, 2), np.rot90(rgb, 2)
             rgb = swap_colours(rgb, opts["rotated_color_swaps"])
-        pieces.append({"placement": p, "core": core, "mask": every, "rgb": rgb, "x": p["x"] + pad, "y": p["y"] + pad})
+            mx, my = core.shape[1] - 1 - mx, core.shape[0] - 1 - my
+        pieces.append({"placement": p, "core": core, "mask": every, "rgb": rgb,
+                       "marker": {"x": mx, "y": my}, "x": p["x"] + pad, "y": p["y"] + pad})
 
     separator = None
     shift_y = 0
@@ -304,7 +353,28 @@ def layout(loaded: Dict, strategy: str, product_code: Optional[str], opts: Dict)
             # The piece crosses the cut line of the cycle and continues at the top
             "is_split": y + item["mask"].shape[0] > period,
             "is_rotated_180": p["is_rotated"],
+            # Marker pixel of the piece in file P: outermost column, lowest row
+            "marker_position": {"x": item["x"] + item["marker"]["x"], "y": (y + item["marker"]["y"]) % period},
         })
+
+    # Background dots start at the marker of the first shoe
+    background_pattern = None
+    if opts["background_pattern_enabled"] and opts["background_pattern_period"]:
+        period_x, period_y = opts["background_pattern_period"]
+        background_pattern = {
+            "origin_x": layouts[0]["marker_position"]["x"],
+            "origin_y": layouts[0]["marker_position"]["y"],
+            "period_x": period_x,
+            "period_y": period_y,
+            "color_hex": opts["background_pattern_hex"],
+        }
+        # Markers that miss a dot (should not happen when align_markers_to_pattern is on)
+        background_pattern["misaligned_markers"] = [
+            {"side": item["side"], **item["marker_position"]}
+            for item in layouts[1:]
+            if (item["marker_position"]["x"] - background_pattern["origin_x"]) % period_x
+            or (item["marker_position"]["y"] - background_pattern["origin_y"]) % period_y
+        ]
 
     code_strips = None
     if code_strip:
@@ -323,7 +393,7 @@ def layout(loaded: Dict, strategy: str, product_code: Optional[str], opts: Dict)
         for inches in MARGIN_HINT_INCHES:
             if inches >= opts["margin_inches"]:
                 continue
-            more, more_period, _ = _place(masks, level, strategy, opts, inches, min_period, extra_rows)
+            more, more_period, _ = _place(masks, level, strategy, opts, inches, min_period, extra_rows, align)
             if more and len(more) // 2 / more_period > pairs / period + 1e-9:
                 hint = {"margin_inches": inches, "total_sets_placed": len(more) // 2, "canvas_height_cells": more_period}
                 break
@@ -347,6 +417,7 @@ def layout(loaded: Dict, strategy: str, product_code: Optional[str], opts: Dict)
         "margin_hint": hint,
         "separator_line": separator,
         "code_strips": code_strips,
+        "background_pattern": background_pattern,
         "layouts": layouts,
     }
     return summary, render_pieces, code_strip
@@ -366,7 +437,13 @@ def render(summary: Dict, render_pieces, code_strip: Optional[Dict], opts: Dict)
         separator=summary["separator_line"],
         background_hex=opts["background_hex"],
         code_strip=code_strip,
+        background_pattern=summary["background_pattern"],
     )
+    pattern = summary.get("background_pattern")
+    if pattern and pattern["misaligned_markers"]:
+        warnings.append(
+            f"{len(pattern['misaligned_markers'])} shoe markers are not on a dot of the background."
+        )
     hint = summary.get("margin_hint")
     if hint:
         warnings.append(
