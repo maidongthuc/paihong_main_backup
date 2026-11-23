@@ -1,6 +1,7 @@
 import functools
 import mimetypes
 import os
+import traceback
 import re
 import shutil
 import urllib.request
@@ -213,24 +214,30 @@ def split_regions(req: ProcessRequest):
     OUTPUT_SVG = os.path.join(out_dir, f"{req.product_code}")
 
     list_svg = convert_to_svg(file_path, OUTPUT_SVG)
-    list_region = []
-    for svg_file in list_svg:
-        convert(svg_file, svg_file)  # convert <use> to <path>
-        bake_svg(svg_file, svg_file)  # bake transforms into <path>
-        change_stroke(svg_file, svg_file)
-        clean_svg(svg_file, svg_file)
-        svg_to_png_with_size(svg_file, svg_file.replace(".svg", ".png"), dpi=72)
-        fill_enclosed(svg_file.replace(".svg", ".png"), svg_file.replace(".svg", ".png"))  # fill enclosed areas with white
-        label_regions(svg_file.replace(".svg", ".png"), svg_file.replace(".svg", ".png"))  # label regions
-        saved_files = process_file(svg_file, svg_file.replace(".svg", ".png"))
-        for saved_file in saved_files:
-            crop_svg(saved_file, saved_file)  # crop the svg to the bounding box of the paths
-            list_region.append(saved_file)
+    list_svg_abs = [os.path.abspath(str(p)) for p in list_svg]
 
+    list_region = []
+    try:
+        for svg_file in list_svg:
+            convert(svg_file, svg_file)  # convert <use> to <path>
+            bake_svg(svg_file, svg_file)  # bake transforms into <path>
+            change_stroke(svg_file, svg_file)
+            clean_svg(svg_file, svg_file)
+            svg_to_png_with_size(svg_file, svg_file.replace(".svg", ".png"), dpi=72)
+            fill_enclosed(svg_file.replace(".svg", ".png"), svg_file.replace(".svg", ".png"))  # fill enclosed areas with white
+            label_regions(svg_file.replace(".svg", ".png"), svg_file.replace(".svg", ".png"))  # label regions
+            saved_files = process_file(svg_file, svg_file.replace(".svg", ".png"))
+            for saved_file in saved_files:
+                crop_svg(saved_file, saved_file)  # crop the svg to the bounding box of the paths
+                list_region.append(saved_file)
+    except Exception as e:
+        # Buoc split loi -> van tra ve file svg, list_region rong
+        traceback.print_exc()
+        return api_response("success", data={"list_svg": list_svg_abs, "list_region": []},
+                            message=f"Converted to SVG; split regions failed: {type(e).__name__}: {e}")
 
     # return absolute paths for every produced svg
     list_region = [os.path.abspath(str(region)) for region in list_region]
-    list_svg_abs = [os.path.abspath(str(p)) for p in list_svg] 
 
     print(list_region)
     return api_response("success", data={"list_svg": list_svg_abs, "list_region": list_region},

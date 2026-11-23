@@ -22,7 +22,8 @@ def accumulated_matrix(el):
 
 
 def bake_svg(in_path, out_path):
-    tree = etree.parse(in_path)
+    # huge_tree: cho phep node text > 10MB (vd anh raster base64 nhung trong file .ai/.pdf)
+    tree = etree.parse(in_path, etree.XMLParser(huge_tree=True))
     root = tree.getroot()
 
     count = 0
