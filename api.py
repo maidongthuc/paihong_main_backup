@@ -74,7 +74,52 @@ from src.nesting_p import LAYOUT_STRATEGIES, create_files_p_nesting
 from src.nesting_p.file_p_renderer import unsupported_code_chars
 from src.a16_processing_point import join_near_paths, paths_to_vlines
 
-app = FastAPI(title="SVG Processing API")
+from contextlib import asynccontextmanager
+from src import model_cache
+from src.a21_predict import warmup as warmup_path_model
+from src.a23_predict_anchor import warmup as warmup_anchor_model
+from src.a22_predict_yolo import warmup as warmup_yolo
+
+
+def model_path_of(model_type: str) -> str:
+    return os.path.join(MODELS_DIR, f"{model_type}.pt")
+
+
+def warmup_model(model_type: str):
+    """Load models/<type>.pt vào cache + chạy thử 1 lần."""
+    path = model_path_of(model_type)
+    if model_type == "ANCHOR":
+        warmup_anchor_model(path)
+    else:
+        warmup_path_model(path)
+
+
+def preload_models():
+    """Load sẵn mọi model khi worker khởi động -> request đầu tiên không phải chờ."""
+    import time
+    t0 = time.time()
+    for t in TRAIN_TYPES:
+        try:
+            warmup_model(t)
+        except FileNotFoundError:
+            print(f"[preload] skip {t}: {model_path_of(t)} not found")
+        except Exception as e:
+            print(f"[preload] {t} failed: {type(e).__name__}: {e}")
+    try:
+        warmup_yolo()
+    except Exception as e:
+        print(f"[preload] YOLO failed: {type(e).__name__}: {e}")
+    print(f"[preload] pid {os.getpid()}: {len(model_cache.loaded())} models ready "
+          f"on {model_cache.DEVICE} in {time.time() - t0:.1f}s")
+
+
+@asynccontextmanager
+async def lifespan(app):
+    preload_models()      # chạy 1 lần cho MỖI worker process
+    yield
+
+
+app = FastAPI(title="SVG Processing API", lifespan=lifespan)
 
 STROKE_WIDTH = None
 
@@ -769,6 +814,11 @@ def train_svg_endpoint(req: TrainSvgRequest):
                 print(f"Backup: {model_path} -> {backup_path}")
             os.replace(tmp_model, model_path)   # atomic: predict khong doc phai file do dang
             metrics["path_model"] = os.path.abspath(model_path)
+            # worker nay: nap model moi ngay. Worker khac: tu thay file doi o request ke tiep.
+            try:
+                warmup_model(t)
+            except Exception as e:
+                print(f"[train_svg] reload {t} failed: {type(e).__name__}: {e}")
 
             results.append({"type": t, "status": "success",
                             "database": os.path.abspath(csv_path),

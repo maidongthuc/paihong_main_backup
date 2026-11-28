@@ -9,6 +9,7 @@ import torch
 import torch.nn as nn
 
 from src.a8_extract_feature import process_svg   # tái dùng pipeline trích feature
+from src import model_cache
 
 # ---- phải trùng kiến trúc trong train_2.py ----
 class ResidualBlock(nn.Module):
@@ -54,6 +55,18 @@ def load_model(model_path, device):
     return model, ckpt
 
 
+def get_model(model_path):
+    """(model, ckpt) từ cache dùng chung."""
+    return model_cache.get(model_path, lambda p: load_model(p, model_cache.DEVICE))
+
+
+def warmup(model_path):
+    """Load vào cache + chạy thử 1 lần (khởi tạo CUDA kernel trước khi có request)."""
+    model, ckpt = get_model(model_path)
+    with torch.no_grad():
+        model(torch.zeros(1, len(ckpt["features"]), device=model_cache.DEVICE))
+
+
 def path_index(path_id):
     """svg_100_p12 -> 12"""
     m = re.search(r"_p(\d+)$", path_id)
@@ -85,13 +98,13 @@ def predict_svg(svg_file, model, ckpt, device, threshold):
 
 def predict_and_process(path_svg, model_path, threshold = 0.9):
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Device: {device}")
+    device = model_cache.DEVICE
 
     if not os.path.exists(model_path):
         sys.exit(f"Khong tim thay model '{model_path}'. Chay train_2.py truoc.")
 
-    model, ckpt = load_model(model_path, device)
+    # lấy từ cache (load sẵn lúc khởi động; tự load lại nếu file vừa được train thay)
+    model, ckpt = get_model(model_path)
     thr = threshold
     print(f"Predicting {path_svg} using model {model_path} with threshold={thr} ...")
 

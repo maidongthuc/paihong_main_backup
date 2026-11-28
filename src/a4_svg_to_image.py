@@ -1,4 +1,5 @@
 import cairosvg
+from pathlib import Path
 from PIL import Image
 import io
 import glob
@@ -9,7 +10,8 @@ def svg_to_png_with_size(svg_in, png_out, dpi=300):
     """Render SVG -> PNG at the given dpi (SVG units are points, 1/72 inch), save the file and print the size in mm."""
     scale = dpi / 72.0   # SVG user units are points (1/72 inch)
 
-    png = cairosvg.svg2png(url=svg_in, background_color="white", scale=scale)
+    png = cairosvg.svg2png(url=Path(svg_in).resolve().as_uri(),  # as_uri() escapes "#", "&", non-ASCII
+                            background_color="white", scale=scale)
 
     with open(png_out, "wb") as f:
         f.write(png)

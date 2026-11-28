@@ -25,6 +25,11 @@ from ezdxf.addons.drawing import Frontend, RenderContext
 from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
 from ezdxf.math import Matrix44
 
+try:
+    from src.a1_ai_native import is_ai_without_pdf_content, ai_native_to_svg
+except ImportError:  # chạy trực tiếp trong thư mục src
+    from a1_ai_native import is_ai_without_pdf_content, ai_native_to_svg
+
 
 def get_all_dxf_texts(layout, base_matrix=None) -> list[tuple[str, float, float]]:
     """
@@ -178,6 +183,12 @@ def convert_dxf(
 def pdf_to_svg(input_pdf, output_name):
     """Convert a PDF to SVG. Multi-page PDFs save every page."""
     doc = pymupdf.open(input_pdf)
+    # .ai saved without "Create PDF Compatible File": the PDF page is only a
+    # placeholder text -> rebuild the art from Illustrator's private data instead.
+    if is_ai_without_pdf_content(doc):
+        doc.close()
+        print(f"[convert_to_svg] {input_pdf}: AI file without PDF content -> reading Illustrator native data")
+        return ai_native_to_svg(input_pdf, output_name)
     list_svg = []
     multi_page = len(doc) > 1
     for i, page in enumerate(doc, start=1):

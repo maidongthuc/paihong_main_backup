@@ -27,6 +27,11 @@ import numpy as np
 import torch
 import torch.nn as nn
 
+try:
+    from src import model_cache
+except ImportError:          # chạy trực tiếp trong thư mục src
+    import model_cache
+
 SVG_NS = "http://www.w3.org/2000/svg"
 
 
@@ -280,6 +285,18 @@ def load_model(model_path, device):
     return model, ckpt
 
 
+def get_model(model_path):
+    """(model, ckpt) từ cache dùng chung."""
+    return model_cache.get(model_path, lambda p: load_model(p, model_cache.DEVICE))
+
+
+def warmup(model_path):
+    """Load vào cache + chạy thử 1 lần (khởi tạo CUDA kernel trước khi có request)."""
+    model, ckpt = get_model(model_path)
+    with torch.no_grad():
+        model(torch.zeros(1, len(ckpt["features"]), device=model_cache.DEVICE))
+
+
 # ============================================================
 #  SUY LUAN CHO 1 SVG
 # ============================================================
@@ -332,13 +349,13 @@ def predict_svg(svg_file, model, ckpt, device, threshold):
     return rows
 
 def predict_anchor(path_svg, model_path, threshold = 0.9):
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Device: {device}")
+    device = model_cache.DEVICE
 
     if not os.path.exists(model_path):
         sys.exit(f"Khong tim thay model '{model_path}'. Chay a16_train_anchor.py truoc.")
 
-    model, ckpt = load_model(model_path, device)
+    # lấy từ cache (load sẵn lúc khởi động; tự load lại nếu file vừa được train thay)
+    model, ckpt = get_model(model_path)
     thr = threshold
 
     res = predict_svg(path_svg, model, ckpt, device, thr)

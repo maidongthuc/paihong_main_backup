@@ -29,6 +29,53 @@ def register_source_namespaces(svg_in):
 
 WHITE = (255, 255, 255)   # màu nền trong ảnh label svg_5
 
+# --- Lọc path trước khi đưa vào file region (giảm dung lượng) ---
+# Bỏ path NHỎ nằm trong CỤM DÀY (vd lưới lỗ đục / halftone hàng chục nghìn chấm),
+# giữ path nhỏ đứng riêng lẻ (mũi tên, vạch đánh dấu...). Đơn vị: SVG user unit (pt).
+SMALL_PATH_MAX_SIZE = 5.0     # path "nhỏ" khi cạnh lớn nhất của bbox < giá trị này
+CLUSTER_RADIUS = 10.0         # bán kính tìm hàng xóm quanh tâm path nhỏ
+CLUSTER_MIN_NEIGHBORS = 3     # >= bấy nhiêu path nhỏ khác trong bán kính -> coi là cụm dày, bỏ
+DUP_DECIMALS = 1              # path trùng: bbox + d (làm tròn số) giống hệt nhau -> bỏ bản sau
+
+
+def _dedupe_key(d, bb):
+    """Khóa so sánh path trùng: bbox làm tròn + chuỗi d đã chuẩn hóa số."""
+    import re
+    norm = re.sub(r"-?\d+\.?\d*(?:[eE][-+]?\d+)?",
+                  lambda m: f"{float(m.group()):.{DUP_DECIMALS}f}", d)
+    return (tuple(round(v, DUP_DECIMALS) for v in bb), " ".join(norm.split()))
+
+
+def filter_paths(items):
+    """items: list of (el, d, bbox) -> list giữ lại; bỏ path trùng và path nhỏ trong cụm dày.
+
+    Returns (kept, n_duplicate, n_cluster).
+    """
+    from scipy.spatial import cKDTree
+
+    # 1) path trùng lặp (cùng hình, cùng vị trí)
+    seen, uniq = set(), []
+    for it in items:
+        key = _dedupe_key(it[1], it[2])
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(it)
+    n_dup = len(items) - len(uniq)
+
+    # 2) path nhỏ nằm trong cụm dày
+    small_idx = [i for i, (_, _, bb) in enumerate(uniq)
+                 if max(bb[2] - bb[0], bb[3] - bb[1]) < SMALL_PATH_MAX_SIZE]
+    drop = set()
+    if len(small_idx) > CLUSTER_MIN_NEIGHBORS:
+        centers = np.array([((uniq[i][2][0] + uniq[i][2][2]) / 2, (uniq[i][2][1] + uniq[i][2][3]) / 2)
+                            for i in small_idx])
+        tree = cKDTree(centers)
+        counts = np.array([len(n) - 1 for n in tree.query_ball_point(centers, CLUSTER_RADIUS)])
+        drop = {small_idx[k] for k in np.nonzero(counts >= CLUSTER_MIN_NEIGHBORS)[0]}
+    kept = [it for i, it in enumerate(uniq) if i not in drop]
+    return kept, n_dup, len(drop)
+
 
 def build_labels(png_path):
     """Read the label image -> region labels by COLOR (each color = 1 region), plus area.
@@ -234,14 +281,28 @@ def process_file(svg_path, png_path):
         for p in defs.iter("{%s}path" % SVG_NS):
             glyph.add(id(p))
 
-    # group paths by region label
-    region_paths = {}
+    # collect paths + bbox, then drop duplicates / small paths in dense clusters
+    items = []
     for el in root.iter("{%s}path" % SVG_NS):
         if id(el) in glyph:
             continue
         d = el.get("d")
         if not d:
             continue
+        try:
+            bb = Path(d).bbox()
+        except Exception:
+            continue
+        if bb:
+            items.append((el, d, bb))
+    items, n_dup, n_cluster = filter_paths(items)
+    if n_dup or n_cluster:
+        print(f"{svg_path}: dropped {n_dup} duplicate paths, "
+              f"{n_cluster} small paths in dense clusters (< {SMALL_PATH_MAX_SIZE} pt)")
+
+    # group paths by region label
+    region_paths = {}
+    for el, d, _ in items:
         try:
             pts = sample_points(d)
         except Exception:
