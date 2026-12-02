@@ -1004,13 +1004,16 @@ def merge_images_endpoint(req: MergeImagesRequest):
 class RedTilesRequest(BaseModel):
     product_code: str
     url_image: str
+    # so lo trang trong moi o: 1 -> o 3x3 (1 lo), 2 -> o 3x4 (2 lo xep doc)
+    holes: Literal[1, 2] = 1
 
 
 @app.post("/api/v1/red_tiles", tags=["PIXEL"])
 @lock_by_product
 def red_tiles_endpoint(req: RedTilesRequest):
     """
-    Thay cac net mau do trong anh bang chuoi o 3x3 (vien do, tam trang) lien tiep.
+    Thay cac net mau do trong anh bang chuoi o (vien do, lo trang) lien tiep.
+    holes = 1: o 3x3, 1 lo trang.  holes = 2: o 3x4, 2 lo trang xep doc.
     """
     try:
         image_path = download_image(req.url_image, f"{req.product_code}_red_tiles")
@@ -1023,7 +1026,7 @@ def red_tiles_endpoint(req: RedTilesRequest):
     os.makedirs("output_6", exist_ok=True)
     out_path = os.path.join("output_6", f"{req.product_code}_red_tiles.png")
     try:
-        red_lines_to_tiles(image_path, out_path, only_tiles=True)
+        red_lines_to_tiles(image_path, out_path, only_tiles=True, holes=req.holes)
     except FileNotFoundError as e:
         return api_response("error", message=str(e), http_code=422)
 
@@ -1192,10 +1195,11 @@ class CreateFilePV2Request(BaseModel):
     url_l: str = Field(description="[BAT BUOC] URL file C chiec trai (anh xuat tu EAT, 1 pixel = 1 o)")
     url_r: str = Field(description="[BAT BUOC] URL file C chiec phai (anh xuat tu EAT, 1 pixel = 1 o)")
     layout_strategies: list[str] = Field(
-        default=["default_1", "default_2", "default_3"],
-        description="[OPTIONAL - mac dinh: default_1, default_2, default_3] Cac cach xep, moi cach ra 1 file P: optimal | default_1 (cung chieu) | "
-                    "default_2 (xen ke chieu, so le) | default_3 (xen ke chieu, thang hang) | freeform. "
-                    "Mac dinh: default_1, default_2, default_3",
+        default=["default_1", "default_2", "default_3", "default_4"],
+        description="[OPTIONAL - mac dinh: default_1, default_2, default_3, default_4] Cac cach xep, moi cach ra 1 file P: optimal | default_1 (cung chieu) | "
+                    "default_2 (xen ke chieu, so le) | default_3 (xen ke chieu, thang hang) | "
+                    "default_4 (cung chieu, hang L thang cot ngay duoi hang R, khong xien) | freeform. "
+                    "Mac dinh: default_1, default_2, default_3, default_4",
     )
     type_machine: Optional[str] = Field(
         default="S",
@@ -1236,7 +1240,7 @@ class CreateFilePV2Request(BaseModel):
                     "(3 -> 1032, 2 -> 1548, 1 -> 3096, khac -> 3096 // count). Mac dinh: 3",
     )
     background_pattern: bool = Field(
-        default=True,
+        default=False,
         description="[OPTIONAL - mac dinh: true] Bat / tat luoi cham cam tren nen. "
                     "true: to cham cam theo chu ky pattern_x x pattern_y va gian cac chiec giay de diem danh dau trung cham cam. "
                     "false: nhu cu (nen tron, xep sat theo spacing, bo qua pattern_x / pattern_y). Mac dinh: true",
@@ -1251,6 +1255,14 @@ class CreateFilePV2Request(BaseModel):
         default=3, ge=1,
         description="[OPTIONAL - mac dinh: 3] Chu ky Y cua cham cam tren nen (so o theo cot doc). "
                     "Chieu cao file P luon la boi so cua pattern_y. Mac dinh: 3",
+    )
+    remove_background: Optional[bool] = Field(
+        default=None,
+        description="[OPTIONAL - mac dinh: null = tu nhan dien] "
+                    "null: tu nhan dien - anh KHONG co vien giay #AE14AE va KHONG co duong vien khep kin "
+                    "-> coi la bang ve (khong xoa mau nao); con lai la ban ve giay (xoa nen). "
+                    "true: luon coi la ban ve giay -> xoa mau nen (mau o mep anh / diem 0,0 va #91D2E2). "
+                    "false: luon coi la bang ve (vd bang cac o vai mau) -> KHONG xoa mau nao, giu nguyen ca anh lam 1 mieng.",
     )
 
 # Tong so o (kim) cua may, chia thanh `count` kho: 3 x 1032
@@ -1270,7 +1282,7 @@ CREATE_FILE_P_V2_EXAMPLES = {
         "summary": "Day du: field OPTIONAL dien san gia tri mac dinh",
         "description": (
             "BAT BUOC: product_code, url_l, url_r.\n\n"
-            "OPTIONAL (mac dinh): layout_strategies = [default_1, default_2, default_3], "
+            "OPTIONAL (mac dinh): layout_strategies = [default_1, default_2, default_3, default_4], "
             "type_machine = S, wales_per_inch = 25, margin_inches = 2, spacing_cells = 8, panel_number = 1,"
             "spacing_x_cells / spacing_y_cells = spacing_cells (khoang cach ngang / doc),"
             "count = 3 (chieu rong 3096 / count), "
@@ -1281,7 +1293,7 @@ CREATE_FILE_P_V2_EXAMPLES = {
             "product_code": "C95312QB",
             "url_l": "http://192.168.160.145:8000/files/xxx.png",
             "url_r": "http://192.168.160.145:8000/files/yyy.png",
-            "layout_strategies": ["default_1", "default_2", "default_3"],
+            "layout_strategies": ["default_1", "default_2", "default_3", "default_4"],
             "type_machine": "S",
             "wales_per_inch": 25,
             "margin_inches": 2,
@@ -1290,9 +1302,10 @@ CREATE_FILE_P_V2_EXAMPLES = {
             "spacing_y_cells": 8,
             "panel_number": 1,
             "count": 3,
-            "background_pattern": True,
+            "background_pattern": False,
             "pattern_x": 2,
             "pattern_y": 3,
+            "remove_background": None,
         },
     },
 }
@@ -1304,10 +1317,12 @@ def create_file_p_v2(req: CreateFilePV2Request = Body(openapi_examples=CREATE_FI
     """
     Xep hang file P tu file C (L/R): moi cach xep ra 1 file
     output_6/<product_code>_P_<strategy>.png gom giay, duong phan hang va 2 thanh ma so lieu.
-    default_1: hang R / hang L, tat ca huong len. default_3: trong moi hang xen ke len / xuong, hang thang.
+    default_1: hang R / hang L, tat ca huong len. default_4: nhu default_1 nhung hang L thang cot ngay duoi hang R (khong xien).
+    default_3: trong moi hang xen ke len / xuong, hang thang.
     default_2: nhu default_3 nhung cho phep so le. optimal: cach day nhat trong tat ca.
     best_strategy la cach xep duoc nhieu doi nhat tren moi o chieu dai vai.
     """
+    print(req)
     code = (req.product_code or "").strip()
     unknown = [s for s in req.layout_strategies if s not in LAYOUT_STRATEGIES]
     if not code or not req.layout_strategies or unknown:
@@ -1348,6 +1363,7 @@ def create_file_p_v2(req: CreateFilePV2Request = Body(openapi_examples=CREATE_FI
             canvas_width_cells=FILE_P_TOTAL_WIDTH_CELLS // req.count,
             background_pattern_enabled=req.background_pattern,
             background_pattern_period=(req.pattern_x, req.pattern_y),
+            remove_background=req.remove_background,
         )
     except ValueError as e:
         return api_response("error", message=str(e), http_code=422)
@@ -1377,6 +1393,8 @@ def create_file_p_v2(req: CreateFilePV2Request = Body(openapi_examples=CREATE_FI
                 for r in result["results"] if "error" not in r
             ],
             "best_strategy": result["best_strategy"],
+            # [L, R]: true = doc nhu bang ve (khong xoa nen), false = ban ve giay
+            "is_board": result.get("is_board"),
             "results": result["results"],
             # "warnings": warnings,
         },

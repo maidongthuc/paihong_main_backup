@@ -23,11 +23,35 @@ def load_templates():
     return templates
 
 
+def _shape(template):
+    """Mặt nạ nét chữ của template (1 = nét chữ tối, 0 = nền), dạng float32."""
+    s = template.astype(np.int32).sum(axis=2)
+    return (s < (s.min() + s.max()) / 2).astype(np.float32)
+
+
 def match(image, template):
-    """Trả về (score, vị trí góc trên-trái) của template trong ảnh."""
-    result = cv2.matchTemplate(image, template, cv2.TM_CCOEFF_NORMED)
-    _, max_val, _, max_loc = cv2.minMaxLoc(result)
-    return max_val, max_loc
+    """Trả về (score, vị trí góc trên-trái) của chữ trong template, KHÔNG phụ thuộc màu.
+
+    So HÌNH DẠNG chữ chứ không so màu: template -> mặt nạ nét chữ; so trên từng kênh
+    B, G, R bằng TM_CCOEFF_NORMED (trừ trung bình + chuẩn hoá, nên mọi cặp màu
+    nền / chữ đều cho điểm ~1). Lấy |điểm| để nhận cả chữ sáng trên nền tối.
+    Kênh nào trong vùng là 1 màu (không có nét) thì bỏ qua, không gây điểm giả.
+    """
+    shape = _shape(template)
+    h, w = shape.shape
+    best = None
+    for ch in cv2.split(image):
+        ch = ch.astype(np.float32)
+        res = np.abs(cv2.matchTemplate(ch, shape, cv2.TM_CCOEFF_NORMED))
+        # vùng gần như 1 màu trên kênh này -> mẫu số ~0 -> điểm vô nghĩa: bỏ
+        mean = cv2.blur(ch, (w, h), anchor=(0, 0), borderType=cv2.BORDER_CONSTANT)
+        sq = cv2.blur(ch * ch, (w, h), anchor=(0, 0), borderType=cv2.BORDER_CONSTANT)
+        var = (sq - mean * mean)[:res.shape[0], :res.shape[1]]
+        res[~np.isfinite(res) | (var < 25.0)] = 0
+        best = res if best is None else np.maximum(best, res)
+    best = np.clip(best, 0, 1)
+    _, max_val, _, max_loc = cv2.minMaxLoc(best)
+    return float(max_val), max_loc
 
 
 def find_label_box(image, x, y, w, h):
@@ -48,6 +72,51 @@ def find_label_box(image, x, y, w, h):
         return None
     bx, by, bw, bh, _ = stats[lab]
     return bx, by, bx + bw, by + bh
+
+
+def recolor_letter(template_other, template_side, letter_patch):
+    """Tô chữ `template_other` (vd "R") bằng ĐÚNG màu của chữ gốc trong ảnh.
+
+    Template chỉ có 2 màu (nền + chữ) nhưng màu nền có thể khác ảnh thật
+    (vd template nền xanh dương, nhãn trong ảnh nền xanh lá). Lấy màu nền / màu chữ
+    từ `letter_patch` (chữ gốc, vd "L") tại các pixel nền / chữ của `template_side`.
+    """
+    def ink(t):          # pixel chữ = màu tối hơn trong template
+        return t.astype(int).sum(axis=2) < t.astype(int).sum(axis=2).max() - 60
+
+    def dominant(pixels, fallback):
+        if len(pixels) == 0:
+            return fallback
+        u, c = np.unique(pixels.reshape(-1, 3), axis=0, return_counts=True)
+        return u[c.argmax()]
+
+    side_ink = ink(template_side)
+    fg = dominant(letter_patch[side_ink], np.array([0, 0, 0], np.uint8))
+    bg = dominant(letter_patch[~side_ink], np.array([255, 255, 255], np.uint8))
+
+    out = np.empty_like(template_other)
+    other_ink = ink(template_other)
+    out[other_ink] = fg
+    out[~other_ink] = bg
+    return out
+
+
+def surrounding_color(image, x1, y1, x2, y2):
+    """Màu phổ biến nhất trên viền 1 px bao quanh hộp (x1, y1, x2, y2) — dùng để xoá nhãn."""
+    H, W = image.shape[:2]
+    ring = []
+    if y1 - 1 >= 0:
+        ring.append(image[y1 - 1, max(x1 - 1, 0):min(x2 + 1, W)])
+    if y2 < H:
+        ring.append(image[y2, max(x1 - 1, 0):min(x2 + 1, W)])
+    if x1 - 1 >= 0:
+        ring.append(image[y1:y2, x1 - 1])
+    if x2 < W:
+        ring.append(image[y1:y2, x2])
+    if not ring:
+        return np.array([255, 255, 255], np.uint8)
+    u, c = np.unique(np.concatenate(ring).reshape(-1, 3), axis=0, return_counts=True)
+    return u[c.argmax()]
 
 
 def swap_green_blue(image):
@@ -89,27 +158,25 @@ def process_image(image_path, code_product, side=None):
         print(f"⚠️ L/R label NOT FOUND (L={scores['L']:.2f}, R={scores['R']:.2f}) "
               f"-> side {side}, flip only")
 
-    # 2. Lật trái-phải. Nhãn (vd "9L") cũng bị lật gương, nên dán lại khung
-    #    nhãn gốc (chưa lật) vào vị trí đối xứng rồi thay chữ L <-> R -> "9R"
+    # 2. Lật trái-phải chiếc giày. Nhãn size (vd "14L") KHÔNG lật, KHÔNG đổi chỗ:
+    #    - xoá nhãn bị lật gương ở vị trí đối xứng (tô màu nền xung quanh)
+    #    - dán lại nhãn gốc đúng vị trí cũ, thay chữ L <-> R -> "14R"
+    #    - chữ mới tô theo đúng màu nhãn gốc (không lấy màu của file template)
     flipped = cv2.flip(image, 1)
     if label_found:
         W = image.shape[1]
         h, w = templates[side].shape[:2]
         _, (x, y) = match(image, templates[side])
+        new_letter = recolor_letter(templates[other], templates[side],
+                                    image[y:y + h, x:x + w])
         box = find_label_box(image, x, y, w, h)
-        if box is not None:
-            x1, y1, x2, y2 = box
-            nx1 = W - x2  # vị trí khung nhãn sau khi lật
-            flipped[y1:y2, nx1:nx1 + (x2 - x1)] = image[y1:y2, x1:x2]
-            lx = nx1 + (x - x1)  # chữ L/R giữ nguyên vị trí trong khung
-            flipped[y:y + h, lx:lx + w] = templates[other]
-        else:
-            # fallback: chỉ thay chữ L/R đã lật
-            score, (x, y) = match(flipped, templates[f"{side}_flipped"])
-            if score >= THRESHOLD:
-                flipped[y:y + h, x:x + w] = templates[other]
-            else:
-                print(f"❌ {side}_flipped NOT FOUND (score {score:.2f})")
+        if box is None:
+            box = (x, y, x + w, y + h)       # không tách được khung -> chỉ xử lý ô chữ
+        x1, y1, x2, y2 = box
+        nx1, nx2 = W - x2, W - x1            # vị trí nhãn bị lật gương sau khi flip
+        flipped[y1:y2, nx1:nx2] = surrounding_color(flipped, nx1, y1, nx2, y2)
+        flipped[y1:y2, x1:x2] = image[y1:y2, x1:x2]   # nhãn gốc, đúng chỗ cũ
+        flipped[y:y + h, x:x + w] = new_letter        # L -> R (cùng màu)
 
     # 3. Lưu ảnh mỗi bên + bản xoay 180 độ có đổi màu (_F) vào OUTPUT_DIR
     out_dir = OUTPUT_DIR

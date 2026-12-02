@@ -567,16 +567,20 @@ class RasterNestingService:
         "Xếp theo hàng trước": a row of R pieces packed as tight as the spacing allows, the row of
         L pieces under it, then the next cycle's R row.
         - default_1: every piece upright (R R R R / L L L L).
+        - default_4: like default_1, but the L row sits straight under the R row (no sideways
+          shift): every L directly below an R, in straight columns.
         - default_3: upright and rotated pieces alternate in each row (upright L under upright R),
           rows level: the shoes of rotated pieces line up with the upright ones (level_offsets).
         - default_2: like default_3, with rotated pieces staggered vertically by the best amount.
-        The L row may shift sideways when that packs tighter; it never swaps upright for rotated.
+        The L row may shift sideways when that packs tighter (not in default_4); it never swaps
+        upright for rotated.
         align: every step (in the row, L row shift and drop, row pitch, cycle) is rounded up so the
         markers of all pieces sit on the dot grid.
         Returns {"placements" (x from 0), "period", "used_w", "detail"} or None.
         """
         align = align or Align()
-        alternate = mode != "default_1"
+        alternate = mode not in ("default_1", "default_4")
+        straight = mode == "default_4"     # L row straight under the R row
         prof = {key: _row_profiles(m) for key, m in masks.items()}
         height = max(m.shape[0] for m in masks.values())
         # The extra rows close the cycle, so they keep the dot grid too
@@ -609,7 +613,9 @@ class RasterNestingService:
 
             # Sideways shifts of the L row: any for default_1; for the alternating rows only shifts
             # that keep each upright L nearer to an upright R than to a rotated one
-            if alternate:
+            if straight:
+                shifts = np.array([0])
+            elif alternate:
                 limit = (min(rows[R_INDEX]["a"], period_x - rows[R_INDEX]["a"],
                              rows[L_INDEX]["a"], period_x - rows[L_INDEX]["a"]) - 1) // 2
                 shifts = np.arange(-limit, limit + 1)
@@ -622,6 +628,9 @@ class RasterNestingService:
                 shifts = np.arange(shifts[0] - align.gx + 1, shifts[-1] + align.gx)
                 on_grid = (shifts + align.ax(l_up) - align.ax(r_up)) % align.gx == 0
             shifts = shifts[on_grid]
+            if straight and len(shifts):
+                # dot grid forbids 0: keep only the smallest sideways shift that is on the grid
+                shifts = shifts[np.abs(shifts) == np.abs(shifts).min()][:1]
             down = _dy_table(rows[R_INDEX]["strip"], rows[L_INDEX]["strip"], shifts % period_x)
             # Drop of the L row (never closer): its upright marker on the same dot row as the R row's
             down = _ceil_to(down, rows[R_INDEX]["ys"][0] + align.ay(r_up)
@@ -671,7 +680,7 @@ class RasterNestingService:
                     "period": int(period[i]), "shift": int(shifts[i]), "oy": int(down[i]),
                     "used": int(used_at[i]), "rows": rows, "stagger": dict(stagger)}
 
-        if mode == "default_1":
+        if mode in ("default_1", "default_4"):
             best = evaluate({R_INDEX: 0, L_INDEX: 0})
         elif mode == "default_3":
             best = evaluate(dict(level_offsets))
@@ -742,6 +751,7 @@ class RasterNestingService:
         Packs the L/R pair into a periodic roll. masks: {(piece_index, rotated): spacing mask},
         piece_index 0 = left, 1 = right.
         - default_1: rows, every piece upright (R R R R / L L L L).
+        - default_4: like default_1, the L row straight under the R row (straight columns).
         - default_3: rows alternating upright / rotated pieces, rows level.
         - default_2: like default_3 with the best vertical stagger; the column lattice with stagger
           is tried too and the denser one is kept.
@@ -756,7 +766,7 @@ class RasterNestingService:
         up_down = [((R_INDEX, False), (L_INDEX, False)), ((R_INDEX, True), (L_INDEX, True))]
 
         candidates = []
-        if strategy in ("default_1", "default_3", "default_2", "optimal"):
+        if strategy in ("default_1", "default_4", "default_3", "default_2", "optimal"):
             modes = ["default_1", "default_3", "default_2"] if strategy == "optimal" else [strategy]
             for mode in modes:
                 candidates.append(RasterNestingService._row_first(
@@ -775,7 +785,7 @@ class RasterNestingService:
             patterns = [(a,) for a in range(n)] + [(a, b) for a in range(n) for b in range(n) if a != b]
             candidates.append(RasterNestingService._column_lattice(
                 masks, combos, patterns, True, available_w, extra_rows, min_period, align))
-        elif strategy not in ("default_1", "default_3", "default_2"):
+        elif strategy not in ("default_1", "default_4", "default_3", "default_2"):
             return None, [], 0, {}
 
         candidates = [c for c in candidates if c and c["placements"]]

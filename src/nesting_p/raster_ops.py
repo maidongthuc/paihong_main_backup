@@ -121,6 +121,7 @@ def piece_masks(
     bg_color_hex: Optional[str] = None,
     transparent: Optional[np.ndarray] = None,
     border_color_hex: Optional[str] = SHOE_BORDER_COLOR,
+    remove_background: Optional[bool] = True,
 ) -> Dict:
     """
     Splits a file C image into
@@ -130,8 +131,18 @@ def piece_masks(
     The background (the colour along the image edges, #91D2E2, or bg_color_hex when given) is neither.
     When the piece has no cell of border_color_hex (or it is None), the border colour is the most
     common colour of the piece outline.
-    Returns {"core", "extras", "border_color", "warnings"} with boolean masks.
+    remove_background:
+    - True: shoe drawing, the background is removed (above);
+    - False: the image is not a shoe drawing (e.g. a board of fabric swatches): no colour is
+      background, every cell (except fully transparent ones) is part of the piece;
+    - None (auto): a shoe drawing always has a closed outline around the shoe. When the image has
+      no border_color_hex cell AND no outline encloses the piece, it is a board -> as False.
+      (Older shoe exports with a #0000FF outline still count as shoes: their outline is closed.)
+    Returns {"core", "extras", "border_color", "warnings", "is_board"} with boolean masks.
     """
+    if remove_background is False:
+        return _whole_image(rgb, transparent, [])
+
     img = rgb.astype(np.int16)
     if bg_color_hex:
         bg_colours = [hex_to_rgb(bg_color_hex)]
@@ -146,14 +157,16 @@ def piece_masks(
     piece = _fill_outer(~background)
     empty = np.zeros_like(piece)
     if not piece.any():
-        return {"core": empty, "extras": empty, "border_color": None, "warnings": []}
+        return {"core": empty, "extras": empty, "border_color": None, "warnings": [], "is_board": False}
 
     warnings: List[str] = []
     border = None
+    found_expected_border = False
     if border_color_hex:
         expected = np.array(hex_to_rgb(border_color_hex))
         if np.any((np.abs(img - expected).max(axis=2) <= BACKGROUND_TOLERANCE) & piece):
             border = expected.astype(np.float64)
+            found_expected_border = True
     if border is None:
         # The border colour is the one the outer boundary of the piece is drawn in
         boundary_colours = rgb[_outer_boundary(piece)]
@@ -186,11 +199,25 @@ def piece_masks(
         if core.sum() >= MIN_SHOE_SHARE * piece.sum():
             break
     else:
+        if remove_background is None and not found_expected_border:
+            # no shoe border and no closed outline: a board, not a shoe -> keep every colour
+            return _whole_image(rgb, transparent, [
+                "No shoe outline found: the image is treated as a board (bảng vẽ), "
+                "no background colour is removed."
+            ])
         warnings.append(
             f"The outer border ({border_hex}) does not enclose the piece: the whole piece keeps the shoe spacing."
         )
         core = piece
-    return {"core": core, "extras": piece & ~core, "border_color": border_hex, "warnings": warnings}
+    return {"core": core, "extras": piece & ~core, "border_color": border_hex, "warnings": warnings,
+            "is_board": False}
+
+
+def _whole_image(rgb: np.ndarray, transparent: Optional[np.ndarray], warnings: List[str]) -> Dict:
+    """The whole image is the piece (a board, not a shoe): nothing is background."""
+    core = np.ones(rgb.shape[:2], bool) if transparent is None else ~transparent
+    return {"core": core, "extras": np.zeros_like(core), "border_color": None, "warnings": warnings,
+            "is_board": True}
 
 
 def load_piece(
@@ -198,6 +225,7 @@ def load_piece(
     target_size: Optional[Tuple[int, int]] = None,
     bg_color_hex: Optional[str] = None,
     border_color_hex: Optional[str] = SHOE_BORDER_COLOR,
+    remove_background: Optional[bool] = True,
 ) -> Dict:
     """
     Reads a file C image: its colours and masks on the grid (target_size = (width, height) in cells;
@@ -205,7 +233,7 @@ def load_piece(
     Masks are found at full resolution, then resized keeping every cell they touch.
     """
     rgb, transparent = decode_image(image_bytes)
-    masks = piece_masks(rgb, bg_color_hex, transparent, border_color_hex)
+    masks = piece_masks(rgb, bg_color_hex, transparent, border_color_hex, remove_background)
     core, extras = masks["core"], masks["extras"]
     if target_size and target_size != (rgb.shape[1], rgb.shape[0]):
         def shrink(mask):
@@ -219,6 +247,7 @@ def load_piece(
         "extras": extras,
         "border_color": masks["border_color"],
         "warnings": masks["warnings"],
+        "is_board": masks["is_board"],
     }
 
 
